@@ -1,3 +1,4 @@
+import { PickingCrew, Manor, VisitorGrounds } from './EstateLife';
 import {
   EstateTerrain,
   EstateLanes,
@@ -260,6 +261,19 @@ export default function EstateMap({
                   grapeColor={grape?.color}
                   harvested={harvested}
                 />
+                {state.grapes.some(
+                  (g) => g.parcel?.id === id && g.picked === state.week,
+                ) && <PickingCrew />}
+                {p.vines?.heritage && (
+                  <g transform="translate(-95 -29)">
+                    <path
+                      d="M0 0H26L20-10L26-20H0V20"
+                      fill="#873d49"
+                      stroke="#efd58e"
+                      strokeWidth="3"
+                    />
+                  </g>
+                )}
                 {(p.expansions ?? 0) > 0 && (
                   <g transform="translate(72 -20)">
                     <rect
@@ -367,7 +381,7 @@ export default function EstateMap({
             }}
             className="winery-building"
           >
-            <RegionalBuilding region={estate.region} x={475} y={129} />
+            <Manor state={state} />
             <g className="winery-label">
               <rect
                 x="-54"
@@ -499,6 +513,7 @@ export default function EstateMap({
               <circle cx="35" cy="0" r="4" />
             </g>
           </g>
+          <VisitorGrounds state={state} />
           {state.upgrades.includes('tasting') && (
             <g transform="translate(287 562)" pointerEvents="none">
               <ellipse rx="34" ry="19" fill="#d4c99f" />

@@ -417,12 +417,14 @@ export function RegionalBuilding({
   region,
   x,
   y,
+  winter = false,
   small = false,
 }: {
   region: RegionId;
   x: number;
   y: number;
   small?: boolean;
+  winter?: boolean;
 }) {
   const roof =
     region === 'bordeaux' || region === 'mosel'
@@ -478,7 +480,7 @@ export function RegionalBuilding({
           />
           <path
             d="M-48-17v-26q12-14 21 12V-6M30-8v-23l14-7v22"
-            fill="#6e7b68"
+            fill={winter ? '#ffdb78' : '#6e7b68'}
           />
         </>
       ) : region === 'rioja' ? (
@@ -489,7 +491,7 @@ export function RegionalBuilding({
           <path d="M-110-105-60-126 60-65 13-34Z" fill="#ba805b" />
           <path
             d="M-81-57v-26q10-14 20 11v26m16 8v-26q10-14 20 11v26m17 9v-26q10-14 20 11v26"
-            fill="#827b5c"
+            fill={winter ? '#ffdb78' : '#827b5c'}
           />
         </>
       ) : region === 'napa' ? (
@@ -512,7 +514,7 @@ export function RegionalBuilding({
             cx="-35"
             cy="-74"
             r="8"
-            fill="#394d44"
+            fill={winter ? '#ffdb78' : '#394d44'}
             stroke="#f4cc96"
             strokeWidth="3"
           />
@@ -554,7 +556,7 @@ export function RegionalBuilding({
           )}
           <path
             d="M-54-57-40-49V-30L-54-38Zm28 15 14 8v19l-14-8ZM24-29l15-8v19l-15 8Zm29-17 14-8v19l-14 8Z"
-            fill="#6e8273"
+            fill={winter ? '#ffdb78' : '#6e8273'}
           />
           <path d="M-30 6V-23Q-18-40-5-10V20Z" fill="#7c7b5d" />
           {region === 'bordeaux' && (
@@ -564,7 +566,7 @@ export function RegionalBuilding({
               <path d="M-81-87-53-136-20-87-49-70Z" fill="#405d6a" />
               <path
                 d="M-53-136-20-87-49-70ZM-28-109 1-117 47-92 18-84Z"
-                fill="#274554"
+                fill={winter ? '#ffdb78' : '#274554'}
               />
               <path d="M56-8v-69l22-12 21 12v58Z" fill="#d9ac69" />
               <path d="M56-8V-77L78-62V-13Z" fill="#ffdf9d" />
