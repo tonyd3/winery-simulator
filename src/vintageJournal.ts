@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { labelDesignSchema, vintage } from './winemaking';
 import type { GameState, Wine } from './game';
-import { VARIETIES } from './catalog';
+import { REGION_IDS, VARIETIES } from './catalog';
+import { seasonSchema } from './vintageClimate';
 
 const count = z.number().int().min(0).max(1e12);
 const year = z.number().int().min(1).max(10000);
@@ -22,6 +23,7 @@ const keepsakeSchema = z
 const chapterSchema = z
   .object({
     year,
+    seasons: z.record(z.enum(REGION_IDS), seasonSchema).optional(),
     harvestKg: count,
     harvests: count,
     bottles: count,

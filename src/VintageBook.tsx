@@ -125,14 +125,20 @@ export function VintageBook({
             Year <em>{selectedYear}</em>
           </h3>
           <RegionLandscape region={state.region} />
-          {state.estates
-            .filter((e) => e.founded <= selectedYear)
-            .map((e) => (
-              <p className="book-footnote" key={e.id}>
-                {e.name} ·{' '}
-                {profiles[growingSeason(selectedYear, e.region)].name}
-              </p>
-            ))}
+          {state.estates.map((estate) => {
+            const season =
+              chapter?.seasons?.[estate.region] ??
+              (selectedYear === currentYear
+                ? growingSeason(currentYear, estate.region)
+                : null);
+            return (
+              season && (
+                <p className="book-footnote" key={estate.id}>
+                  {estate.name} · {profiles[season].name}
+                </p>
+              )
+            );
+          })}
           <dl className="vintage-totals">
             <div>
               <dt>Harvest recorded</dt>

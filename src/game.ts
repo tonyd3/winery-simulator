@@ -2100,6 +2100,7 @@ export function act(current: GameState, action: Action): GameState {
       { length: growingWeeks },
       (_, i) => weather(s.week - i, land.region).name,
     ).filter((sky) => sky === 'Sunshine' || sky === 'Dry spell').length;
+    const season = growingSeason(calendar(s.week).year, land.region);
     s.grapes.push({
       id: s.nextId++,
       variety: p.variety!,
@@ -2111,7 +2112,7 @@ export function act(current: GameState, action: Action): GameState {
         ripeness: p.growth,
         health: p.health,
         sunExposure: sunnyWeeks / growingWeeks,
-        season: growingSeason(calendar(s.week).year, land.region),
+        season,
         ...(vines.winters >= 12
           ? {
               oldVines: vines.heritage
@@ -2127,6 +2128,7 @@ export function act(current: GameState, action: Action): GameState {
     p.growth = 0;
     s.stats.harvested += kg;
     const chapter = journalChapter(journal, calendar(s.week).year);
+    (chapter.seasons ??= {})[land.region] = season;
     chapter.harvestKg += kg;
     chapter.harvests++;
     if (chapter.harvests === 1)

@@ -27,6 +27,19 @@ test('named regional years leave a picking decision and a frozen record', () => 
     'storm',
   );
 });
+test('the vintage book only archives growing conditions recorded at harvest', () => {
+  const s = act(newGame(), { type: 'harvest', id: 1 });
+  const chapter = deserialize(serialize(s)).vintageJournal!.chapters[0];
+  assert.deepEqual(chapter.seasons, { bordeaux: 'classic' });
+  const legacy = JSON.parse(serialize(s));
+  delete legacy.state.vintageJournal.chapters[0].seasons;
+  delete legacy.state.grapes[0].harvest.season;
+  const restored = act(deserialize(JSON.stringify(legacy)), {
+    type: 'advance',
+  });
+  assert.equal(restored.vintageJournal!.chapters[0].seasons, undefined);
+});
+
 test('collector premiums follow vintage age and blend shares', () => {
   const s = stockWine();
   const w = s.wines[0];
