@@ -1,3 +1,4 @@
+import { Signature } from './Signature';
 import { Contracts } from './BuyerContracts';
 import { parcelLabel } from './parcelProvenance';
 import { demandContext, type DemandContext } from './game';
@@ -1200,6 +1201,7 @@ export function Market({ state, dispatch, navigate }: Props) {
             {bottlePriceLimit(state) < BOTTLE_PRICE.max && (
               <p className="pricing-unlock-note">{PRICE_UNLOCK_HINT}</p>
             )}
+            <Signature state={state} dispatch={dispatch} />
             <BottleStoragePanel state={state} dispatch={dispatch} shop />
             {stock.length ? (
               <WineCollection

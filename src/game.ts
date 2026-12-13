@@ -1,3 +1,5 @@
+import { signatureSchema, styleDemand, fitsStyle, styles } from './houseStyle';
+import type { Style } from './houseStyle';
 import { buyers, clientSchema, handleOrder } from './contracts';
 import { parcelProvenanceSchema } from './parcelProvenance';
 import {
@@ -426,6 +428,7 @@ const eventSchema = z
 export const stateSchema = z
   .object({
     version: z.literal(6),
+    signature: signatureSchema.optional(),
     clients: z.array(clientSchema).max(buyers.length).optional(),
     bottleStorage: bottleStorageSchema.default({ warehouse: 0, shelves: 0 }),
     cellar: z
@@ -610,6 +613,7 @@ export const stateSchema = z
         ))
     )
       fail('Invalid buyer contract.');
+    if (s.signature && s.signature.since > s.week) fail('Future house style.');
     if (shelvesUsed(s) > storageCapacity(s, 'shelves'))
       fail('Shelf allocations exceed the available shop space.');
     const known = new Set(Object.keys(VARIETIES));
@@ -962,6 +966,7 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'signature'; style: Style }
   | { type: 'acceptOrder'; buyer: number }
   | { type: 'deliverOrder'; buyer: number; id: number }
   | { type: 'houseIdentity'; identity: HouseIdentity }
@@ -1469,6 +1474,7 @@ function demandOutlook(wine: Wine, s: GameState) {
           (upgradeActive(s, 'tasting') ? 12 : 0)) *
         (1 + wineBenefits(wine).demand) *
         investmentDemand(wine, s) *
+        styleDemand(s, wine) *
         releaseInterest(s.week - wine.bottled) *
         Math.max(0, 2.1 - ratio * 1.1) *
         market.multiplier;
@@ -1946,6 +1952,20 @@ export function act(current: GameState, action: Action): GameState {
   const spend = (state: GameState, label: string, amount: number) =>
     debit(state, label, amount, investment);
   switch (action.type) {
+    case 'signature': {
+      if (
+        s.signature &&
+        (s.signature.since + 12 > s.week || action.style === s.signature.style)
+      )
+        throw new Error('Choose a different style after 12 weeks.');
+      s.signature = signatureSchema.parse({
+        style: action.style,
+        since: s.week,
+        followers: 0,
+      });
+      note(s, 'New house style · ' + styles[action.style][0], 'good');
+      break;
+    }
     case 'acceptOrder': {
       const deal = handleOrder(s, action.buyer);
       note(
@@ -2326,6 +2346,8 @@ export function act(current: GameState, action: Action): GameState {
           w.listed = false;
           w.shelfSpace = 0;
         }
+        if (count && s.signature && fitsStyle(s, w, s.signature.style))
+          s.signature.followers = Math.min(1000, s.signature.followers + count);
         sales += count * w.price;
         bottles += count;
         prestige += count * qualityResponse(w.quality).retail;

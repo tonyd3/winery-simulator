@@ -115,11 +115,14 @@ function vintageCharacter(
   };
 }
 
-/** Descriptive only: consumes no game RNG and never changes quality or pricing. */
+/** Keep saved tasting notes separate from the numerical style reading. */
 export function tastingProfile(
   parts: WineComponent[],
   state: Context,
 ): TastingProfile {
+  return readWine(parts, state).notes;
+}
+export function readWine(parts: WineComponent[], state: Context) {
   const total = parts.reduce((n, p) => n + p.ml, 0);
   if (total <= 0) throw new Error('A tasting profile needs some wine.');
   const resolve = grapeResolver(state.hybrids);
@@ -282,7 +285,7 @@ export function tastingProfile(
     aging.push(
       `${percentage(unknown / total)} aging history unrecorded. No oak or maturation assumed for this portion.`,
     );
-  return {
+  const notes: TastingProfile = {
     aromas: aromas.slice(0, 5),
     palate,
     origins,
@@ -315,6 +318,13 @@ export function tastingProfile(
           ),
         }
       : {}),
+  };
+  return {
+    notes,
+    body: result.body,
+    acidity: result.acidity,
+    tannin,
+    oakAroma,
   };
 }
 
