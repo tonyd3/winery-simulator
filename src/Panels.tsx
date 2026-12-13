@@ -1,3 +1,4 @@
+import { vineRecord, vineStage } from './vines';
 import { profiles, collectorPremium } from './vintageClimate';
 import { Signature } from './Signature';
 import { Contracts } from './BuyerContracts';
@@ -96,6 +97,8 @@ export function PlotInspector({
   );
   const ready = readyToHarvest(plot, state.week);
   const harvested = plot.harvestedYear === calendar(state.week).year;
+  const vines = plot.vines ?? vineRecord();
+  const stage = vineStage(plot);
   const winter = calendar(state.week).season === 'Winter';
   return (
     <aside
@@ -285,11 +288,41 @@ export function PlotInspector({
             <Icon name={ready ? 'sun' : 'sprout'} size={19} />
             <p>{harvestAdvice(plot, state.week)}</p>
           </div>
+          <details className="ledger-detail">
+            <summary>
+              {stage.name} · {vines.winters} winters recorded
+            </summary>
+            <p>
+              {vines.picks} harvests · {vines.kg.toLocaleString()} kg{' '}
+              {vines.picks > 0 ? '· Best quality ' + vines.best + '/100' : ''}
+            </p>
+            <p>
+              Current vines yield {Math.round(stage.yield * 100)}% and add{' '}
+              {stage.quality} quality points. Newly planted parcels reach full
+              yield after two winters.
+            </p>
+            <p>
+              At twelve recorded winters, old vines yield 85% and add two
+              points. Heritage designation lasts until replanting and trades
+              more fruit for quality.
+            </p>
+            {vines.winters >= 12 && !vines.heritage && (
+              <button
+                className="button secondary"
+                onClick={() =>
+                  dispatch({ type: 'heritageParcel', id: selected })
+                }
+              >
+                Designate heritage · 70% yield, +4 points
+              </button>
+            )}
+          </details>
           {clearing ? (
             <div className="replant-confirm">
               <p>
                 Remove these vines for {money(plotRemovalCost(plot))}? Any
-                unpicked crop is lost. New vines are purchased separately.
+                unpicked crop, vine history and heritage designation will be
+                lost. New vines are purchased separately.
               </p>
               <button
                 className="button secondary wide"
@@ -950,6 +983,14 @@ function WineCard({
             <summary>Tasting notes & provenance</summary>
             <Composition parts={w.components} state={state} />
             <TastingNotes profile={releaseTasting(w, state)} />
+            {w.components.some((p) => p.harvest?.oldVines) && (
+              <p>
+                Old vines ·{' '}
+                {w.components.some((p) => p.harvest?.oldVines === 'heritage')
+                  ? 'Includes fruit from a designated heritage parcel'
+                  : 'At least twelve winters at picking'}
+              </p>
+            )}
             {[...new Set(w.components.map((p) => p.harvest?.season))].map(
               (season) =>
                 season && (

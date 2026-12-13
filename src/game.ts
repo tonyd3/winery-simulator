@@ -1,3 +1,4 @@
+import { vineRecord, vineStage, vineSchema } from './vines';
 import { collectorPremium } from './vintageClimate';
 import { signatureSchema, styleDemand, fitsStyle, styles } from './houseStyle';
 import type { Style } from './houseStyle';
@@ -314,6 +315,7 @@ const hybridSchema = z
   .strict();
 const plotSchema = z
   .object({
+    vines: vineSchema.optional(),
     id: z.number().int().min(1).max(192),
     owned: z.boolean(),
     variety: varietySchema.nullable(),
@@ -890,6 +892,8 @@ export const stateSchema = z
     if (
       s.plots.some(
         (p) =>
+          (p.vines !== undefined &&
+            (!p.variety || p.vines.winters >= calendar(s.week).year)) ||
           p.bearingExpansions > p.expansions ||
           (!p.owned && p.expansions > 0) ||
           (!p.variety && p.bearingExpansions !== p.expansions),
@@ -967,6 +971,7 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'heritageParcel'; id: number }
   | { type: 'signature'; style: Style }
   | { type: 'acceptOrder'; buyer: number }
   | { type: 'deliverOrder'; buyer: number; id: number }
@@ -1240,6 +1245,7 @@ export const harvestYield = (
     ? Math.round(
         getLand(s, p.id).baseYield *
           plotScale(expansions) *
+          vineStage(p).yield *
           (0.6 + p.health * 0.004) *
           getVariety(s, p.variety).yieldFactor *
           harvestInvestmentEffects(s, p).yieldMultiplier *
@@ -1633,6 +1639,7 @@ export const harvestQuality = (s: GameState, p: Plot) =>
           p.growth * 0.3 +
           vintageWeatherQuality(s.week, getLand(s, p.id).region) +
           harvestInvestmentEffects(s, p).quality +
+          vineStage(p).quality +
           suitability(
             s,
             p.variety!,
@@ -1986,6 +1993,18 @@ export function act(current: GameState, action: Action): GameState {
   const spend = (state: GameState, label: string, amount: number) =>
     debit(state, label, amount, investment);
   switch (action.type) {
+    case 'heritageParcel': {
+      const p = getPlot(action.id);
+      if (!p.variety || !p.vines || p.vines.winters < 12 || p.vines.heritage)
+        throw new Error(
+          'Choose undesignated vines with twelve recorded winters.',
+        );
+      p.vines.heritage = true;
+      const msg = getLand(s, p.id).name + ' designated as heritage vines.';
+      rememberMoment(s.vintageJournal, s.week, msg);
+      note(s, msg, 'good');
+      break;
+    }
     case 'signature': {
       if (
         s.signature &&
@@ -2205,6 +2224,14 @@ export function act(current: GameState, action: Action): GameState {
         const region = getLand(s, p.id).region;
         const sky = weather(s.week, region);
         if (date.week === 1) {
+          const vines = (p.vines ??= vineRecord());
+          vines.winters++;
+          if (vines.winters === 12)
+            note(
+              s,
+              getLand(s, p.id).name + ' qualifies for heritage designation.',
+              'good',
+            );
           p.bearingExpansions = p.expansions ?? 0;
           p.growth = 12;
           note(
@@ -2674,6 +2701,7 @@ export function act(current: GameState, action: Action): GameState {
         throw new Error('Choose a planted parcel you own.');
       spend(s, 'Vine removal', plotRemovalCost(p));
       p.bearingExpansions = p.expansions ?? 0;
+      delete p.vines;
       p.variety = null;
       p.growth = 0;
       p.health = 95;
@@ -2728,6 +2756,10 @@ export function act(current: GameState, action: Action): GameState {
       spend(s, 'Harvest crew', plotHarvestCost(p));
       const q = harvestQuality(s, p);
       const kg = harvestYield(s, p);
+      const vines = (p.vines ??= vineRecord());
+      vines.picks++;
+      vines.kg += kg;
+      vines.best = Math.max(vines.best, q);
       const growingWeeks = calendar(s.week).week;
       const sunnyWeeks = Array.from(
         { length: growingWeeks },
@@ -2745,6 +2777,13 @@ export function act(current: GameState, action: Action): GameState {
           health: p.health,
           sunExposure: sunnyWeeks / growingWeeks,
           season: growingSeason(calendar(s.week).year, land.region),
+          ...(vines.winters >= 12
+            ? {
+                oldVines: vines.heritage
+                  ? ('heritage' as const)
+                  : ('old' as const),
+              }
+            : {}),
         },
         estateId: land.estateId,
         parcel: { id: land.id, name: land.name, soil: land.soil },
@@ -2821,6 +2860,7 @@ export function act(current: GameState, action: Action): GameState {
         `${getVariety(s, action.variety).name} vines`,
         plotPlantingCost(s, p, action.variety),
       );
+      p.vines = vineRecord(false);
       p.variety = action.variety;
       p.bearingExpansions = p.expansions ?? 0;
       p.growth = 15;

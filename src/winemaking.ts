@@ -82,6 +82,7 @@ export const harvestCharacterSchema = z
     ripeness: z.number().finite().min(80).max(100),
     health: z.number().finite().min(0).max(100),
     season: seasonSchema.optional(),
+    oldVines: z.enum(['old', 'heritage']).optional(),
     sunExposure: z.number().finite().min(0).max(1),
   })
   .strict();
@@ -284,7 +285,7 @@ export function combine(parts: WineComponent[]): WineComponent[] {
     const maturationKey = aging
       ? `${aging.vessel}:${aging.weeks}:${'version' in aging ? `${aging.version}:${aging.oakDominant}` : 'legacy'}`
       : 'unrecorded';
-    const key = `${wineSourceKey(part)}:${part.quality}:${maturationKey}:${part.fermentation ?? 'unrecorded'}:${part.techniques ? techniqueKey(part.techniques) : 'unrecorded'}:${harvest ? `${harvest.ripeness}:${harvest.health}:${harvest.sunExposure}:${harvest.season ?? ''}` : 'unrecorded'}`;
+    const key = `${wineSourceKey(part)}:${part.quality}:${maturationKey}:${part.fermentation ?? 'unrecorded'}:${part.techniques ? techniqueKey(part.techniques) : 'unrecorded'}:${harvest ? `${harvest.ripeness}:${harvest.health}:${harvest.sunExposure}:${harvest.season ?? ''}:${harvest.oldVines ?? ''}` : 'unrecorded'}`;
     const existing = grouped.get(key);
     if (existing) {
       existing.ml += part.ml;
