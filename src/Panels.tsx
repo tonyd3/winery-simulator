@@ -1,3 +1,4 @@
+import { AnnualCup } from './AnnualCup';
 import { vineRecord, vineStage } from './vines';
 import { profiles, collectorPremium } from './vintageClimate';
 import { Signature } from './Signature';
@@ -1135,9 +1136,9 @@ function WineCard({
   );
 }
 export function Market({ state, dispatch, navigate }: Props) {
-  const [tab, setTab] = useState<'stock' | 'orders' | 'private' | 'history'>(
-    'stock',
-  );
+  const [tab, setTab] = useState<
+    'stock' | 'orders' | 'cup' | 'private' | 'history'
+  >('stock');
   const [selected, setSelected] = useState<number | null>(null);
   const closeWine = useCallback(() => setSelected(null), []);
   const selectedWine = state.wines.find((wine) => wine.id === selected);
@@ -1177,8 +1178,14 @@ export function Market({ state, dispatch, navigate }: Props) {
             aria-current={tab === 'orders' ? 'page' : undefined}
             onClick={() => setTab('orders')}
           >
-            {' '}
-            Contracts{' '}
+            Contracts
+          </button>
+          <button
+            className={tab === 'cup' ? 'active' : ''}
+            aria-current={tab === 'cup' ? 'page' : undefined}
+            onClick={() => setTab('cup')}
+          >
+            Cup
           </button>
           <button
             className={tab === 'private' ? 'active' : ''}
@@ -1195,7 +1202,9 @@ export function Market({ state, dispatch, navigate }: Props) {
             Wine history <span>{releaseCount(state)}</span>
           </button>
         </nav>
-        {tab === 'orders' ? (
+        {tab === 'cup' ? (
+          <AnnualCup state={state} dispatch={dispatch} />
+        ) : tab === 'orders' ? (
           <Contracts state={state} dispatch={dispatch} />
         ) : tab === 'private' ? (
           <div className="operations-page">

@@ -1,3 +1,12 @@
+import {
+  entrySchema,
+  entryFee,
+  register,
+  standings,
+  podium,
+  cupName,
+} from './competition';
+import type { Class } from './competition';
 import { vineRecord, vineStage, vineSchema } from './vines';
 import { collectorPremium } from './vintageClimate';
 import { signatureSchema, styleDemand, fitsStyle, styles } from './houseStyle';
@@ -431,6 +440,7 @@ const eventSchema = z
 export const stateSchema = z
   .object({
     version: z.literal(6),
+    cups: z.array(entrySchema).max(10000).optional(),
     signature: signatureSchema.optional(),
     clients: z.array(clientSchema).max(buyers.length).optional(),
     bottleStorage: bottleStorageSchema.default({ warehouse: 0, shelves: 0 }),
@@ -617,6 +627,18 @@ export const stateSchema = z
     )
       fail('Invalid buyer contract.');
     if (s.signature && s.signature.since > s.week) fail('Future house style.');
+    if (
+      s.cups &&
+      (new Set(s.cups.map((e) => e.year)).size !== s.cups.length ||
+        s.cups.some(
+          (e) =>
+            e.year > calendar(s.week).year ||
+            !!e.standings !== s.week >= e.year * 12 ||
+            !e.wine.home ||
+            (e.standings && e.standings.filter((p) => p.home).length !== 1),
+        ))
+    )
+      fail('Invalid cup history.');
     if (shelvesUsed(s) > storageCapacity(s, 'shelves'))
       fail('Shelf allocations exceed the available shop space.');
     const known = new Set(Object.keys(VARIETIES));
@@ -971,6 +993,7 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'enterCup'; id: number; category: Class }
   | { type: 'heritageParcel'; id: number }
   | { type: 'signature'; style: Style }
   | { type: 'acceptOrder'; buyer: number }
@@ -1993,6 +2016,15 @@ export function act(current: GameState, action: Action): GameState {
   const spend = (state: GameState, label: string, amount: number) =>
     debit(state, label, amount, investment);
   switch (action.type) {
+    case 'enterCup': {
+      const w = getWine(action.id);
+      const entry = register(s, w, action.category);
+      spend(s, 'International wine cup', entryFee);
+      (w.accounts ??= newAccounts()).promotionCents += entryFee * 100;
+      (s.cups ??= []).unshift(entry);
+      note(s, w.label + ' entered the international cup.', 'good');
+      break;
+    }
     case 'heritageParcel': {
       const p = getPlot(action.id);
       if (!p.variety || !p.vines || p.vines.winters < 12 || p.vines.heritage)
@@ -2148,6 +2180,22 @@ export function act(current: GameState, action: Action): GameState {
           'This estate has reached the end of its calendar. Export your save to keep its history.',
         );
       s.week++;
+      const cup = s.cups?.[0];
+      if (cup && s.week === cup.year * 12 && !cup.standings) {
+        cup.standings = standings(cup);
+        s.reputation = Number((s.reputation + podium(cup)).toFixed(2));
+        const result =
+          cupName(cup) +
+          ' · ' +
+          cup.wine.name +
+          ' placed ' +
+          (cup.standings.findIndex((p) => p.home) + 1) +
+          ' of 9. +' +
+          podium(cup) +
+          ' Prestige. See Wine shop → Cup.';
+        note(s, result, 'good', true);
+        rememberMoment(s.vintageJournal, s.week, result);
+      }
       for (const client of s.clients ?? []) {
         if (client.status !== 'accepted') continue;
         const buyer = buyers[client.buyer];
