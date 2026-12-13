@@ -1,3 +1,4 @@
+import { Team } from './Team';
 import { AnnualCup } from './AnnualCup';
 import { vineRecord, vineStage } from './vines';
 import { profiles, collectorPremium } from './vintageClimate';
@@ -1366,25 +1367,41 @@ export function Improvements({
   onTabChange: (open: boolean) => void;
   focusUpgrade?: import('./investments').Upgrade;
 }) {
+  const [team, setTeam] = useState(false);
   return (
     <>
       <nav className="department-tabs" aria-label="Build departments">
         <button
-          className={!landOpen ? 'active' : ''}
-          aria-current={!landOpen ? 'page' : undefined}
-          onClick={() => onTabChange(false)}
+          className={!team && !landOpen ? 'active' : ''}
+          aria-current={!team && !landOpen ? 'page' : undefined}
+          onClick={() => {
+            setTeam(false);
+            onTabChange(false);
+          }}
         >
           Buildings & equipment
         </button>
         <button
-          className={landOpen ? 'active' : ''}
-          aria-current={landOpen ? 'page' : undefined}
-          onClick={() => onTabChange(true)}
+          className={!team && landOpen ? 'active' : ''}
+          aria-current={!team && landOpen ? 'page' : undefined}
+          onClick={() => {
+            setTeam(false);
+            onTabChange(true);
+          }}
         >
           Land & estates
         </button>
+        <button
+          className={team ? 'active' : ''}
+          aria-current={team ? 'page' : undefined}
+          onClick={() => setTeam(true)}
+        >
+          Team
+        </button>
       </nav>
-      {landOpen ? (
+      {team ? (
+        <Team state={state} dispatch={dispatch} />
+      ) : landOpen ? (
         <Holdings state={state} dispatch={dispatch} navigate={navigate} />
       ) : (
         <Investments

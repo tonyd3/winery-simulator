@@ -1,3 +1,6 @@
+import { specialty } from './staff';
+import { getVariety } from './game';
+import { estateIdForPlot } from './estates';
 import { profiles } from './vintageClimate';
 import { calendar, getLand, growingSeason } from './game';
 import { ArrowRight } from 'lucide-react';
@@ -21,6 +24,15 @@ export function HarvestForecast({
 }) {
   const date = calendar(state.week);
   const season = growingSeason(date.year, getLand(state, plot.id).region);
+  const estate = estateIdForPlot(plot.id);
+  const staff = plot.variety
+    ? specialty(
+        state,
+        estate === 1 ? 'Vineyard manager' : 'Estate director',
+        getVariety(state, plot.variety).wineType,
+        estate,
+      )
+    : 0;
   const effects = harvestInvestmentEffects(state, plot);
   const investments = state.upgrades.filter((id) => UPGRADES[id].harvest);
   return (
@@ -46,6 +58,7 @@ export function HarvestForecast({
           ? 'Storm damage reduced yield by 20%.'
           : profiles[season].detail}
       </p>
+      {staff > 0 && <p>Includes +{staff} from your vineyard team.</p>}
       {investments.length > 0 && (
         <details className="harvest-upgrades">
           <summary>

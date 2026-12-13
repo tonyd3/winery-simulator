@@ -1,3 +1,4 @@
+import { specialty } from './staff';
 import { parcelLabel } from './parcelProvenance';
 import { useState } from 'react';
 import { ArrowRight, Clock3 } from 'lucide-react';
@@ -60,6 +61,11 @@ export function GrapeArrival({
     invalid ? undefined : requested,
   );
   const name = getVariety(state, g.variety).name;
+  const bonus = specialty(
+    state,
+    'Winemaker',
+    getVariety(state, g.variety).wineType,
+  );
   return (
     <section className="grape-lot" aria-label={`${name} harvest ${g.id}`}>
       <div className="arrival">
@@ -75,6 +81,7 @@ export function GrapeArrival({
           <p>
             {g.kg} kg · {g.quality}/100 quality · makes {grapeLiters(g.kg)} L
           </p>
+          {bonus > 0 && <p>Winemaker · +{bonus} fermentation quality</p>}
           <span className="warning-text">
             <Clock3 size={12} />{' '}
             {state.week - g.picked >= grapeStorageWeeks(state)

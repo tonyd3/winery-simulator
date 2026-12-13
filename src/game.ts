@@ -1,4 +1,14 @@
 import {
+  staffSchema,
+  candidates,
+  people,
+  fieldRole,
+  specialty,
+  validStaff,
+  instructions,
+  payroll,
+} from './staff';
+import {
   entrySchema,
   entryFee,
   register,
@@ -442,6 +452,7 @@ const eventSchema = z
 export const stateSchema = z
   .object({
     version: z.literal(6),
+    staff: staffSchema.optional(),
     cups: z.array(entrySchema).max(10000).optional(),
     signature: signatureSchema.optional(),
     clients: z.array(clientSchema).max(buyers.length).optional(),
@@ -641,6 +652,8 @@ export const stateSchema = z
         ))
     )
       fail('Invalid cup history.');
+    if (s.staff && !validStaff(s.staff, s.week, s.estates.length))
+      fail('Invalid staffing assignments.');
     if (shelvesUsed(s) > storageCapacity(s, 'shelves'))
       fail('Shelf allocations exceed the available shop space.');
     const known = new Set(Object.keys(VARIETIES));
@@ -995,6 +1008,11 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'openHiring'; seed: number }
+  | { type: 'scout' }
+  | { type: 'hire'; id: number; estate: number }
+  | { type: 'dismissStaff'; id: number }
+  | { type: 'delegate'; id: number; tend: number; pick: number }
   | { type: 'enterCup'; id: number; category: Class }
   | { type: 'heritageParcel'; id: number }
   | { type: 'signature'; style: Style }
@@ -1469,6 +1487,7 @@ export const upkeep = (s: GameState) =>
     .filter((p) => p.owned)
     .reduce((n, p) => n + 25 + (p.expansions ?? 0) * PLOT_EXPANSION.upkeep, 0) +
   investmentUpkeep(s) +
+  payroll(s) +
   s.cellar.expansions * 15 +
   (s.estates.length - 1) * 100 +
   s.estates.reduce((n, e) => n + (e.districts - 1) * 35, 0);
@@ -1545,6 +1564,9 @@ function demandOutlook(wine: Wine, s: GameState) {
         (1 + wineBenefits(wine).demand) *
         investmentDemand(wine, s) *
         styleDemand(s, wine) *
+        (1 +
+          0.07 *
+            specialty(s, 'Sommelier', getVariety(s, wine.variety).wineType)) *
         releaseInterest(s.week - wine.bottled) *
         Math.max(0, 2.1 - ratio * 1.1) *
         market.multiplier;
@@ -1670,6 +1692,14 @@ export const harvestQuality = (s: GameState, p: Plot) =>
           vintageWeatherQuality(s.week, getLand(s, p.id).region) +
           harvestInvestmentEffects(s, p).quality +
           vineStage(p).quality +
+          specialty(
+            s,
+            estateIdForPlot(p.id) === 1
+              ? 'Vineyard manager'
+              : 'Estate director',
+            getVariety(s, p.variety!).wineType,
+            estateIdForPlot(p.id),
+          ) +
           suitability(
             s,
             p.variety!,
@@ -1881,7 +1911,8 @@ export function act(current: GameState, action: Action): GameState {
   s.blendTrials ??= [];
   s.operatedUpgrades ??= [];
   s.houseIdentity ??= null;
-  s.vintageJournal = estateJournal(s);
+  const journal = estateJournal(s);
+  s.vintageJournal = journal;
   const setStudies = (projects: z.infer<typeof researchProjectSchema>[]) => {
     s.researchProject = projects[0] ?? null;
     s.additionalResearchProjects = projects.slice(1);
@@ -2023,7 +2054,141 @@ export function act(current: GameState, action: Action): GameState {
   ].includes(action.type);
   const spend = (state: GameState, label: string, amount: number) =>
     debit(state, label, amount, investment);
+  const tend = (p: Plot) => {
+    if (!p.owned || !p.variety || calendar(s.week).season === 'Winter')
+      throw new Error('Choose a planted parcel during the growing season.');
+    if (p.tended === s.week)
+      throw new Error('These vines have already been tended this week.');
+    if (!readyToTend(p, s.week))
+      throw new Error('These vines are resting or already at full health.');
+    spend(s, 'Vine care', plotTendCost(p));
+    p.health = Math.min(100, p.health + 16);
+    p.tended = s.week;
+    note(
+      s,
+      `${getLand(s, p.id).name}: vines pruned and tended. Health improved.`,
+      'good',
+    );
+  };
+  const harvest = (p: Plot) => {
+    if (!readyToHarvest(p, s.week))
+      throw new Error(
+        'Grapes need at least 80% ripeness and can be harvested once per year.',
+      );
+    const land = getLand(s, p.id);
+    if (s.grapes.length >= 576)
+      throw new Error('Process or sell some fresh grapes before harvesting.');
+    spend(s, 'Harvest crew', plotHarvestCost(p));
+    const q = harvestQuality(s, p);
+    const kg = harvestYield(s, p);
+    const vines = (p.vines ??= vineRecord());
+    vines.picks++;
+    vines.kg += kg;
+    vines.best = Math.max(vines.best, q);
+    const growingWeeks = calendar(s.week).week;
+    const sunnyWeeks = Array.from(
+      { length: growingWeeks },
+      (_, i) => weather(s.week - i, land.region).name,
+    ).filter((sky) => sky === 'Sunshine' || sky === 'Dry spell').length;
+    s.grapes.push({
+      id: s.nextId++,
+      variety: p.variety!,
+      kg,
+      quality: q,
+      directCostCents: plotHarvestCost(p) * 100,
+      picked: s.week,
+      harvest: {
+        ripeness: p.growth,
+        health: p.health,
+        sunExposure: sunnyWeeks / growingWeeks,
+        season: growingSeason(calendar(s.week).year, land.region),
+        ...(vines.winters >= 12
+          ? {
+              oldVines: vines.heritage
+                ? ('heritage' as const)
+                : ('old' as const),
+            }
+          : {}),
+      },
+      estateId: land.estateId,
+      parcel: { id: land.id, name: land.name, soil: land.soil },
+    });
+    p.harvestedYear = calendar(s.week).year;
+    p.growth = 0;
+    s.stats.harvested += kg;
+    const chapter = journalChapter(journal, calendar(s.week).year);
+    chapter.harvestKg += kg;
+    chapter.harvests++;
+    if (chapter.harvests === 1)
+      rememberMoment(
+        journal,
+        s.week,
+        `The first pick: ${kg} kg of ${getVariety(s, p.variety!).name} from ${land.name}.`,
+      );
+    s.knowledge = Math.min(1e9, s.knowledge + 12);
+    note(
+      s,
+      `${kg} kg of ${getVariety(s, p.variety!).name} harvested at ${q}/100 quality. Your cellar is waiting.`,
+      'good',
+    );
+  };
+
   switch (action.type) {
+    case 'openHiring': {
+      if (s.staff) throw new Error('Recruitment is already open.');
+      s.staff = staffSchema.parse({ seed: action.seed, search: 0, team: [] });
+      note(s, 'Recruitment opened. Shortlists change each season.');
+      break;
+    }
+    case 'scout': {
+      if (!s.staff || s.staff.search >= 1e9)
+        throw new Error('Open recruitment first.');
+      spend(s, 'Recruitment search', 60);
+      s.staff.search++;
+      note(s, 'New candidates available for every position.');
+      break;
+    }
+    case 'hire': {
+      const person = people[action.id];
+      if (
+        !s.staff ||
+        !person ||
+        !candidates(s, person.role).some((c) => c.id === action.id)
+      )
+        throw new Error('Choose a current candidate.');
+      getEstate(s, action.estate);
+      s.staff.team.push({
+        id: person.id,
+        joined: s.week,
+        estate: action.estate,
+        tend: 0,
+        pick: 0,
+      });
+      if (!validStaff(s.staff, s.week, s.estates.length))
+        throw new Error('Choose a vacant position at an eligible estate.');
+      spend(s, 'Signing fee · ' + person.name, person.fee);
+      note(s, person.name + ' joined as ' + person.role + '.', 'good');
+      break;
+    }
+    case 'dismissStaff':
+    case 'delegate': {
+      const e = s.staff?.team.find((m) => m.id === action.id);
+      if (!s.staff || !e) throw new Error('Employee not found.');
+      const p = people[e.id];
+      if (action.type === 'dismissStaff') {
+        s.staff.team = s.staff.team.filter((m) => m !== e);
+        note(s, p.name + ' left the estate.');
+      } else {
+        if (!fieldRole(p.role))
+          throw new Error('Only field staff take vineyard instructions.');
+        Object.assign(
+          e,
+          instructions.parse({ tend: action.tend, pick: action.pick }),
+        );
+        note(s, p.name + ' updated vineyard instructions.');
+      }
+      break;
+    }
     case 'enterCup': {
       const w = getWine(action.id);
       const entry = register(s, w, action.category);
@@ -2529,6 +2694,46 @@ export function act(current: GameState, action: Action): GameState {
       }
       transaction(s, 'Weekly estate upkeep', -bill);
       s.operatedUpgrades = [];
+      // Execute delegated work with exactly the manual charge and harvest path.
+      const reserve = upkeep(s);
+      for (const e of s.staff?.team ?? []) {
+        if (!e.tend && !e.pick) continue;
+        const name = people[e.id].name + ' · ' + getEstate(s, e.estate).name;
+        let picked = 0,
+          skipped = false;
+        for (const p of estatePlots(s, e.estate)) {
+          if (p.health < e.tend && readyToTend(p, s.week)) {
+            if (s.cash >= reserve + plotTendCost(p)) tend(p);
+            else skipped = true;
+          }
+          if (e.pick && p.growth >= e.pick && readyToHarvest(p, s.week)) {
+            if (
+              s.cash >= reserve + plotHarvestCost(p) &&
+              s.grapes.length < 576
+            ) {
+              harvest(p);
+              picked++;
+            } else skipped = true;
+          }
+        }
+        if (skipped)
+          note(
+            s,
+            name +
+              ' deferred work to protect cash or because fresh storage is full.',
+            'warning',
+          );
+        if (picked)
+          note(
+            s,
+            name +
+              ' picked ' +
+              picked +
+              ' parcels. Process fresh fruit in the cellar.',
+            'good',
+            true,
+          );
+      }
       break;
     }
     case 'planResearch': {
@@ -2782,88 +2987,12 @@ export function act(current: GameState, action: Action): GameState {
       );
       return result;
     }
-    case 'tend': {
-      const p = getPlot(action.id);
-      if (!p.owned || !p.variety || calendar(s.week).season === 'Winter')
-        throw new Error('Choose a planted parcel during the growing season.');
-      if (p.tended === s.week)
-        throw new Error('These vines have already been tended this week.');
-      if (!readyToTend(p, s.week))
-        throw new Error('These vines are resting or already at full health.');
-      spend(s, 'Vine care', plotTendCost(p));
-      p.health = Math.min(100, p.health + 16);
-      p.tended = s.week;
-      note(
-        s,
-        `${getLand(s, p.id).name}: vines pruned and tended. Health improved.`,
-        'good',
-      );
+    case 'tend':
+      tend(getPlot(action.id));
       break;
-    }
-    case 'harvest': {
-      const p = getPlot(action.id);
-      if (!readyToHarvest(p, s.week))
-        throw new Error(
-          'Grapes need at least 80% ripeness and can be harvested once per year.',
-        );
-      const land = getLand(s, p.id);
-      if (s.grapes.length >= 576)
-        throw new Error('Process or sell some fresh grapes before harvesting.');
-      spend(s, 'Harvest crew', plotHarvestCost(p));
-      const q = harvestQuality(s, p);
-      const kg = harvestYield(s, p);
-      const vines = (p.vines ??= vineRecord());
-      vines.picks++;
-      vines.kg += kg;
-      vines.best = Math.max(vines.best, q);
-      const growingWeeks = calendar(s.week).week;
-      const sunnyWeeks = Array.from(
-        { length: growingWeeks },
-        (_, i) => weather(s.week - i, land.region).name,
-      ).filter((sky) => sky === 'Sunshine' || sky === 'Dry spell').length;
-      s.grapes.push({
-        id: s.nextId++,
-        variety: p.variety!,
-        kg,
-        quality: q,
-        directCostCents: plotHarvestCost(p) * 100,
-        picked: s.week,
-        harvest: {
-          ripeness: p.growth,
-          health: p.health,
-          sunExposure: sunnyWeeks / growingWeeks,
-          season: growingSeason(calendar(s.week).year, land.region),
-          ...(vines.winters >= 12
-            ? {
-                oldVines: vines.heritage
-                  ? ('heritage' as const)
-                  : ('old' as const),
-              }
-            : {}),
-        },
-        estateId: land.estateId,
-        parcel: { id: land.id, name: land.name, soil: land.soil },
-      });
-      p.harvestedYear = calendar(s.week).year;
-      p.growth = 0;
-      s.stats.harvested += kg;
-      const chapter = journalChapter(s.vintageJournal, calendar(s.week).year);
-      chapter.harvestKg += kg;
-      chapter.harvests++;
-      if (chapter.harvests === 1)
-        rememberMoment(
-          s.vintageJournal,
-          s.week,
-          `The first pick: ${kg} kg of ${getVariety(s, p.variety!).name} from ${land.name}.`,
-        );
-      s.knowledge = Math.min(1e9, s.knowledge + 12);
-      note(
-        s,
-        `${kg} kg of ${getVariety(s, p.variety!).name} harvested at ${q}/100 quality. Your cellar is waiting.`,
-        'good',
-      );
+    case 'harvest':
+      harvest(getPlot(action.id));
       break;
-    }
     case 'expandPlot': {
       const p = getPlot(action.id);
       if (!p.owned) throw new Error('Buy this parcel before expanding it.');
@@ -2980,6 +3109,7 @@ export function act(current: GameState, action: Action): GameState {
         quality: Math.min(
           100,
           g.quality +
+            specialty(s, 'Winemaker', getVariety(s, g.variety).wineType) +
             (upgradeActive(s, 'lab') ? CELLAR_QUALITY.temperatureControl : 0),
         ),
         ...(harvestCost !== undefined
