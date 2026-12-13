@@ -1,3 +1,4 @@
+import { buyers, clientSchema, handleOrder } from './contracts';
 import { parcelProvenanceSchema } from './parcelProvenance';
 import {
   houseIdentitySchema,
@@ -425,6 +426,7 @@ const eventSchema = z
 export const stateSchema = z
   .object({
     version: z.literal(6),
+    clients: z.array(clientSchema).max(buyers.length).optional(),
     bottleStorage: bottleStorageSchema.default({ warehouse: 0, shelves: 0 }),
     cellar: z
       .object({
@@ -597,6 +599,17 @@ export const stateSchema = z
   .superRefine((s, ctx) => {
     const fail = (message: string) =>
       ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+    if (
+      s.clients &&
+      (new Set(s.clients.map((c) => c.buyer)).size !== s.clients.length ||
+        s.clients.some(
+          (c) =>
+            c.year > calendar(s.week).year ||
+            (c.status === 'accepted' &&
+              s.week > (c.year - 1) * 12 + buyers[c.buyer].week),
+        ))
+    )
+      fail('Invalid buyer contract.');
     if (shelvesUsed(s) > storageCapacity(s, 'shelves'))
       fail('Shelf allocations exceed the available shop space.');
     const known = new Set(Object.keys(VARIETIES));
@@ -949,6 +962,8 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'acceptOrder'; buyer: number }
+  | { type: 'deliverOrder'; buyer: number; id: number }
   | { type: 'houseIdentity'; identity: HouseIdentity }
   | { type: 'vintageNote'; year: number; note: string }
   | { type: 'planResearch'; goal: ResearchGoalId | null }
@@ -1656,6 +1671,28 @@ function trackQualitySales(s: GameState, wine: Wine, count: number) {
   s.stats.qualitySold = (s.stats.qualitySold ?? 0) + count;
   s.stats.qualityPoints = (s.stats.qualityPoints ?? 0) + count * wine.quality;
 }
+function sellDirect(
+  s: GameState,
+  w: Wine,
+  count: number,
+  revenue: number,
+  label: string,
+) {
+  transaction(s, label, revenue);
+  recordWineSale(w, count, revenue);
+  s.stats.sold += count;
+  s.stats.revenue += revenue;
+  s.reputation = Number(
+    (s.reputation + count * qualityResponse(w.quality).wholesale).toFixed(2),
+  );
+  trackQualitySales(s, w, count);
+  if (w.produced === null) w.salesSinceTracking += count;
+  w.bottles -= count;
+  if (!saleStock(w)) {
+    w.listed = false;
+    w.shelfSpace = 0;
+  }
+}
 function transaction(
   s: GameState,
   label: string,
@@ -1909,6 +1946,43 @@ export function act(current: GameState, action: Action): GameState {
   const spend = (state: GameState, label: string, amount: number) =>
     debit(state, label, amount, investment);
   switch (action.type) {
+    case 'acceptOrder': {
+      const deal = handleOrder(s, action.buyer);
+      note(
+        s,
+        deal.name +
+          ' expects ' +
+          deal.bottles +
+          ' bottles by week ' +
+          deal.week +
+          '.',
+      );
+      break;
+    }
+    case 'deliverOrder': {
+      const wine = getWine(action.id);
+      const deal = handleOrder(s, action.buyer, wine);
+      sellDirect(
+        s,
+        wine,
+        deal.bottles,
+        deal.total,
+        deal.name + ' · ' + wine.label,
+      );
+      note(
+        s,
+        deal.name +
+          ' received ' +
+          deal.bottles +
+          ' bottles of ' +
+          wine.label +
+          ' for ' +
+          money(deal.total) +
+          '.',
+        'good',
+      );
+      break;
+    }
     case 'houseIdentity': {
       const identity = houseIdentitySchema.safeParse(action.identity);
       if (!identity.success)
@@ -2001,6 +2075,23 @@ export function act(current: GameState, action: Action): GameState {
           'This estate has reached the end of its calendar. Export your save to keep its history.',
         );
       s.week++;
+      for (const client of s.clients ?? []) {
+        if (client.status !== 'accepted') continue;
+        const buyer = buyers[client.buyer];
+        const due = (client.year - 1) * 12 + buyer.week;
+        if (s.week === due)
+          note(
+            s,
+            buyer.name +
+              ' needs delivery this week. Open Wine shop → Contracts.',
+            'warning',
+          );
+        if (s.week > due) {
+          client.status = 'missed';
+          client.loyalty = Math.max(0, client.loyalty - 1);
+          note(s, buyer.name + ' missed its delivery.', 'warning');
+        }
+      }
       s.knowledge = Math.min(1e9, s.knowledge + weeklyKnowledge(s));
       const studySpeed = upgradeActive(s, 'researchLab') ? 2 : 1;
       setStudies(
@@ -3315,21 +3406,7 @@ export function act(current: GameState, action: Action): GameState {
             : 'This vintage is sold out.',
         );
       const revenue = count * wholesalePrice(w, s.reputation, s);
-      transaction(s, `${w.label} wholesale`, revenue);
-      recordWineSale(w, count, revenue);
-      s.stats.sold += count;
-      s.stats.revenue += revenue;
-      s.reputation = Number(
-        (s.reputation + count * qualityResponse(w.quality).wholesale).toFixed(
-          2,
-        ),
-      );
-      trackQualitySales(s, w, count);
-      if (w.produced === null)
-        w.salesSinceTracking = (w.salesSinceTracking ?? 0) + count;
-      w.bottles -= count;
-      w.listed = false;
-      w.shelfSpace = 0;
+      sellDirect(s, w, count, revenue, w.label + ' wholesale');
       note(
         s,
         `A distributor bought ${count} bottles of ${w.label} for ${money(revenue)}.`,

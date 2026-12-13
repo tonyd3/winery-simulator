@@ -1,0 +1,79 @@
+.ledger-entry {
+  display: flex;
+  gap: 16px 32px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 22px 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ledger-entry > div {
+  max-width: 100%;
+  min-width: 0;
+}
+.ledger-entry > div:first-child {
+  flex: 1 1 330px;
+}
+.ledger-entry h3 {
+  font: 450 21px var(--serif);
+  margin: 4px 0;
+}
+.ledger-entry p,
+.ledger-detail p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 5px 0;
+}
+.ledger-entry > div + div:last-child {
+  text-align: right;
+}
+.ledger-entry label,
+.ledger-detail label {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.ledger-entry select,
+.ledger-detail select,
+.ledger-detail input[type='number'] {
+  display: block;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 9px;
+  width: min(100%, 420px);
+  min-height: 44px;
+  margin-top: 4px;
+}
+.ledger-entry .button,
+.ledger-detail .button {
+  min-height: 44px;
+  margin-top: 6px;
+  height: auto;
+  white-space: normal;
+}
+.ledger-detail {
+  padding: 16px 0;
+  line-height: 1.6;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ledger-detail summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--wine);
+}
+@media (max-width: 720px) {
+  .ledger-entry {
+    display: block;
+  }
+  .ledger-entry > div + div:last-child {
+    text-align: left;
+    margin-top: 12px;
+  }
+}

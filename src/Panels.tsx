@@ -1,3 +1,4 @@
+import { Contracts } from './BuyerContracts';
 import { parcelLabel } from './parcelProvenance';
 import { demandContext, type DemandContext } from './game';
 import { FinanceReport } from './FinanceReport';
@@ -1071,7 +1072,9 @@ function WineCard({
   );
 }
 export function Market({ state, dispatch, navigate }: Props) {
-  const [tab, setTab] = useState<'stock' | 'private' | 'history'>('stock');
+  const [tab, setTab] = useState<'stock' | 'orders' | 'private' | 'history'>(
+    'stock',
+  );
   const [selected, setSelected] = useState<number | null>(null);
   const closeWine = useCallback(() => setSelected(null), []);
   const selectedWine = state.wines.find((wine) => wine.id === selected);
@@ -1107,6 +1110,14 @@ export function Market({ state, dispatch, navigate }: Props) {
             Current wines <span>{stock.length}</span>
           </button>
           <button
+            className={tab === 'orders' ? 'active' : ''}
+            aria-current={tab === 'orders' ? 'page' : undefined}
+            onClick={() => setTab('orders')}
+          >
+            {' '}
+            Contracts{' '}
+          </button>
+          <button
             className={tab === 'private' ? 'active' : ''}
             aria-current={tab === 'private' ? 'page' : undefined}
             onClick={() => setTab('private')}
@@ -1121,7 +1132,9 @@ export function Market({ state, dispatch, navigate }: Props) {
             Wine history <span>{releaseCount(state)}</span>
           </button>
         </nav>
-        {tab === 'private' ? (
+        {tab === 'orders' ? (
+          <Contracts state={state} dispatch={dispatch} />
+        ) : tab === 'private' ? (
           <div className="operations-page">
             <div className="section-intro">
               <div>
