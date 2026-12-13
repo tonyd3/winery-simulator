@@ -1,3 +1,4 @@
+import { SplitResults } from './SplitResults';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { Empty } from './components';
@@ -205,6 +206,7 @@ export function WineLines({
           </p>
         </div>
       </div>
+      <SplitResults state={state} />
       {history && (
         <dl className="history-totals">
           <div>

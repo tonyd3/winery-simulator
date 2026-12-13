@@ -365,6 +365,7 @@ const researchProjectSchema = z
   );
 const grapeSchema = z
   .object({
+    split: z.boolean().optional(),
     id: integer(),
     variety: varietySchema,
     kg: integer(1800),
@@ -378,6 +379,7 @@ const grapeSchema = z
   .strict();
 const batchSchema = z
   .object({
+    splitLot: integer().min(1).optional(),
     id: integer(),
     variety: varietySchema,
     liters: integer(1260).min(1),
@@ -1039,6 +1041,7 @@ export type Action =
   | { type: 'plant'; id: number; variety: Variety }
   | {
       type: 'ferment';
+      liters?: number;
       id: number;
       oak: boolean;
       techniques?: CellarTechnique[];
@@ -1422,6 +1425,7 @@ export function fermentationPlan(
   kg: number,
   oak = false,
   techniques: readonly CellarTechnique[] = [],
+  limit = grapeLiters(kg),
 ) {
   const used = new Set(s.batches.flatMap((b) => b.tankIds));
   // Fill larger legacy tanks first to avoid unnecessary processing charges.
@@ -1429,15 +1433,18 @@ export function fermentationPlan(
     .filter((t) => !used.has(t.id))
     .sort((a, b) => b.capacity - a.capacity || a.id - b.id);
   const totalLiters = grapeLiters(kg);
-  let missing = totalLiters;
+  if (!Number.isInteger(limit) || limit < 0 || limit > totalLiters)
+    throw new Error('Choose a whole number of liters within this harvest.');
+  let needed = limit;
   const fills: { tankId: number; liters: number }[] = [];
   for (const tank of free) {
-    if (missing <= 0) break;
-    const liters = Math.min(tank.capacity, missing);
+    if (needed <= 0) break;
+    const liters = Math.min(tank.capacity, needed);
     fills.push({ tankId: tank.id, liters });
-    missing -= liters;
+    needed -= liters;
   }
-  const liters = totalLiters - missing;
+  const liters = limit - needed;
+  const missing = totalLiters - liters;
   // Convert the unprocessed yield back to whole kg so later batches retain
   // exactly the original whole-liter yield, without rounding each split down.
   const remainingKg = liters === 0 ? kg : Math.ceil((missing * 10) / 7);
@@ -1949,7 +1956,7 @@ export function act(current: GameState, action: Action): GameState {
         : 'steel';
     s.reserves.push({
       id: s.nextId++,
-      name: `${getVariety(s, b.variety).name} ${vessel === 'steel' ? 'Estate' : 'Réserve'}`.slice(
+      name: `${b.splitLot ? '#' + b.id + ' ' + (b.oak ? 'Oak' : 'Steel') + ' · ' : ''}${getVariety(s, b.variety).name} ${vessel === 'steel' ? 'Estate' : 'Réserve'}`.slice(
         0,
         40,
       ),
@@ -1960,6 +1967,7 @@ export function act(current: GameState, action: Action): GameState {
           variety: b.variety,
           year: b.year,
           ml: b.liters * 1000,
+          ...(b.splitLot ? { splitLot: b.splitLot } : {}),
           quality: quality(b),
           ...(b.harvest ? { harvest: { ...b.harvest } } : {}),
           ...(b.parcel ? { parcel: { ...b.parcel } } : {}),
@@ -2937,7 +2945,19 @@ export function act(current: GameState, action: Action): GameState {
           );
       if (grapeLiters(g.kg) < 1)
         throw new Error('There are not enough grapes to ferment.');
-      const plan = fermentationPlan(s, g.kg, action.oak, techniques);
+      const plan = fermentationPlan(
+        s,
+        g.kg,
+        action.oak,
+        techniques,
+        action.liters,
+      );
+      if (
+        action.liters !== undefined &&
+        (!action.liters || plan.liters !== action.liters)
+      )
+        throw new Error('Choose a batch that fits the empty tanks.');
+      if (action.liters !== undefined && plan.remainingKg) g.split = true;
       if (plan.liters === 0)
         throw new Error(
           'No empty tanks available. Move finished wine to reserves or buy more tanks.',
@@ -2955,6 +2975,7 @@ export function act(current: GameState, action: Action): GameState {
         id: s.nextId++,
         variety: g.variety,
         liters: plan.liters,
+        ...(g.split ? { splitLot: g.id } : {}),
         tankIds: plan.fills.map((f) => f.tankId),
         quality: Math.min(
           100,

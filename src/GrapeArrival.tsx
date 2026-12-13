@@ -43,7 +43,22 @@ export function GrapeArrival({
     setChoices(next);
     setRemembered(saveCellarChoices(g.variety, next));
   }
-  const plan = fermentationPlan(state, g.kg, oak, techniques);
+  const [volume, setVolume] = useState('');
+  const total = grapeLiters(g.kg);
+  const capacity = fermentationPlan(state, g.kg, oak, techniques);
+  const requested = volume === '' ? undefined : Number(volume);
+  const invalid =
+    requested !== undefined &&
+    (!Number.isInteger(requested) ||
+      requested <= 0 ||
+      requested > capacity.liters);
+  const plan = fermentationPlan(
+    state,
+    g.kg,
+    oak,
+    techniques,
+    invalid ? undefined : requested,
+  );
   const name = getVariety(state, g.variety).name;
   return (
     <section className="grape-lot" aria-label={`${name} harvest ${g.id}`}>
@@ -76,10 +91,19 @@ export function GrapeArrival({
         <div className="fermentation-order">
           <button
             className="button primary"
-            disabled={plan.liters === 0 || state.cash < plan.cost}
-            onClick={() =>
-              dispatch({ type: 'ferment', id: g.id, oak, techniques })
-            }
+            disabled={invalid || plan.liters === 0 || state.cash < plan.cost}
+            onClick={() => {
+              if (
+                dispatch({
+                  type: 'ferment',
+                  id: g.id,
+                  oak,
+                  techniques,
+                  liters: requested,
+                })
+              )
+                setVolume('');
+            }}
           >
             {plan.liters === 0
               ? grapeLiters(g.kg) === 0
@@ -105,6 +129,53 @@ export function GrapeArrival({
           )}
         </div>
       </div>
+      {total > 1 && (
+        <details className="cellar-recipe ledger-detail">
+          <summary>
+            Split this harvest ·{' '}
+            {volume
+              ? volume + ' L selected'
+              : g.split
+                ? 'Remaining fruit'
+                : 'Optional'}
+          </summary>
+          <p>
+            Start one batch now. Choose a different recipe for the rest before
+            the original deadline. Each batch needs its own tanks. Compare the
+            bottled wines in Wine history.
+          </p>
+          <label>
+            Liters to ferment now
+            <input
+              type="number"
+              min={1}
+              max={capacity.liters}
+              value={volume}
+              placeholder={'Fill available tanks · ' + capacity.liters + ' L'}
+              disabled={!capacity.liters}
+              aria-invalid={invalid}
+              onChange={(e) => setVolume(e.target.value)}
+            />
+          </label>
+          {invalid && (
+            <p role="alert">
+              Enter 1 to {capacity.liters} whole liters or clear the field.
+            </p>
+          )}
+          <div className="cellar-recipe-actions">
+            <button
+              className="button secondary"
+              disabled={capacity.liters < Math.floor(total / 2)}
+              onClick={() => setVolume(String(Math.floor(total / 2)))}
+            >
+              Half · {Math.floor(total / 2)} L
+            </button>
+            <button className="text-button" onClick={() => setVolume('')}>
+              Fill available tanks
+            </button>
+          </div>
+        </details>
+      )}
       <details className="cellar-recipe">
         <summary>
           Cellar techniques{' '}
