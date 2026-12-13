@@ -1,3 +1,4 @@
+import { bid, flightIssue } from './collection';
 import {
   staffSchema,
   candidates,
@@ -426,6 +427,7 @@ const legacyWineSchema = z
 const wineSchema = legacyWineSchema.extend({
   // Absent in older saves; private stock is a subset of unsold bottles.
   privateBottles: integer(1000000).optional(),
+  opened: integer(1000000).optional(),
   shelfSpace: integer(12000).nullable().default(null),
   accounts: releaseAccountsSchema.optional(),
   lineId: integer(),
@@ -452,6 +454,7 @@ const eventSchema = z
 export const stateSchema = z
   .object({
     version: z.literal(6),
+    auctionYear: integer(10000).min(1).optional(),
     staff: staffSchema.optional(),
     cups: z.array(entrySchema).max(10000).optional(),
     signature: signatureSchema.optional(),
@@ -654,6 +657,8 @@ export const stateSchema = z
       fail('Invalid cup history.');
     if (s.staff && !validStaff(s.staff, s.week, s.estates.length))
       fail('Invalid staffing assignments.');
+    if (s.auctionYear && s.auctionYear > calendar(s.week).year)
+      fail('Invalid auction date.');
     if (shelvesUsed(s) > storageCapacity(s, 'shelves'))
       fail('Shelf allocations exceed the available shop space.');
     const known = new Set(Object.keys(VARIETIES));
@@ -902,7 +907,7 @@ export const stateSchema = z
         !lineIds.has(w.lineId) ||
         releases.has(release) ||
         (w.produced !== null &&
-          (w.bottles > w.produced ||
+          (w.bottles + (w.opened ?? 0) > w.produced ||
             volume(w.components) !== w.produced * 750)) ||
         w.bottled > s.week ||
         w.founded > calendar(w.bottled).year ||
@@ -966,7 +971,7 @@ export function wineSales(wines: readonly Wine[]) {
         total +
         (wine.produced === null
           ? (wine.salesSinceTracking ?? 0)
-          : wine.produced - wine.bottles),
+          : wine.produced - wine.bottles - (wine.opened ?? 0)),
       0,
     ),
     complete: wines.every((wine) => wine.produced !== null),
@@ -1008,6 +1013,8 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'openFlight'; ids: number[]; occasion?: string }
+  | { type: 'auction'; id: number }
   | { type: 'openHiring'; seed: number }
   | { type: 'scout' }
   | { type: 'hire'; id: number; estate: number }
@@ -2134,6 +2141,65 @@ export function act(current: GameState, action: Action): GameState {
   };
 
   switch (action.type) {
+    case 'openFlight': {
+      const wines = action.ids.map(getWine);
+      const problem = flightIssue(wines);
+      if (problem) throw new Error(problem);
+      for (const wine of wines) {
+        wine.privateBottles = privateStock(wine) - 1;
+        wine.bottles--;
+        wine.opened = (wine.opened ?? 0) + 1;
+      }
+      const first = wines[0];
+      const occasion = z
+        .string()
+        .trim()
+        .max(64)
+        .parse(action.occasion ?? '');
+      const tasting =
+        wines.length === 1
+          ? 'Opened ' +
+            first.label +
+            ' · Year ' +
+            first.year +
+            ' #' +
+            first.release +
+            ' · ' +
+            first.quality +
+            ' points.'
+          : 'Vertical tasting · ' +
+            first.label +
+            ' · ' +
+            wines
+              .map((w) => 'Y' + w.year + ' (' + w.quality + ' pts)')
+              .join(', ') +
+            '.';
+      const msg = (occasion ? occasion + ' · ' : '') + tasting;
+      rememberMoment(journal, s.week, msg);
+      note(s, msg, 'good');
+      break;
+    }
+    case 'auction': {
+      const w = getWine(action.id);
+      const price = bid(s, w);
+      if (!price)
+        throw new Error(
+          'Choose an eligible private bottle for this year’s auction.',
+        );
+      w.privateBottles = privateStock(w) - 1;
+      s.auctionYear = calendar(s.week).year;
+      sellDirect(s, w, 1, price, w.label + ' collector auction');
+      const msg =
+        w.label +
+        ' · Year ' +
+        w.year +
+        ' fetched ' +
+        money(price) +
+        ' at auction.';
+      rememberMoment(journal, s.week, msg);
+      note(s, msg, 'good');
+      break;
+    }
     case 'openHiring': {
       if (s.staff) throw new Error('Recruitment is already open.');
       s.staff = staffSchema.parse({ seed: action.seed, search: 0, team: [] });
@@ -3708,7 +3774,7 @@ export function act(current: GameState, action: Action): GameState {
       if (!saleStock(w)) w.listed = false;
       note(
         s,
-        `${action.bottles} ${action.bottles === 1 ? 'bottle' : 'bottles'} of ${w.label} ${keeping ? 'saved to your Private Collection. Protected from all sales.' : 'returned to selling stock.'}`,
+        `${action.bottles} ${action.bottles === 1 ? 'bottle' : 'bottles'} of ${w.label} ${keeping ? 'saved to your Private Collection. Protected from shop sales and wholesale.' : 'returned to selling stock.'}`,
         'good',
       );
       break;

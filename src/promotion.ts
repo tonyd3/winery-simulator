@@ -14,8 +14,11 @@ export function judgingBottles(wine: {
   produced: number | null;
   bottles: number;
   salesSinceTracking: number;
+  opened?: number;
 }) {
-  return wine.produced ?? wine.bottles + wine.salesSinceTracking;
+  return (
+    wine.produced ?? wine.bottles + wine.salesSinceTracking + (wine.opened ?? 0)
+  );
 }
 export const judgingCost = (wine: Parameters<typeof judgingBottles>[0]) =>
   JUDGING.cost + JUDGING.perBottle * judgingBottles(wine);

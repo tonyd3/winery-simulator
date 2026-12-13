@@ -133,7 +133,7 @@ export function WineCollection({
                 </span>
                 <span className="collection-kept">
                   {privateView
-                    ? 'Protected from all sales'
+                    ? 'Kept out of selling stock'
                     : privateStock(wine) > 0
                       ? `${privateStock(wine).toLocaleString()} in Private Collection`
                       : ''}

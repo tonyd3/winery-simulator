@@ -46,11 +46,11 @@ export function ReleaseFacts({ wine }: { wine: Wine }) {
       </dl>
       <dl className="release-costs">
         <div>
-          <dt>Production cost of sold bottles</dt>
+          <dt>Production cost of sold or opened bottles</dt>
           <dd>{recordedMoney(facts.costCents)}</dd>
         </div>
         <div>
-          <dt>Marketing & judging</dt>
+          <dt>Marketing, judging & cup fees</dt>
           <dd>{recordedMoney(facts.promotionCents)}</dd>
         </div>
         <div>

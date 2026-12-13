@@ -82,7 +82,10 @@ export function releaseResult(wine: Wine) {
   const productionCost = accounts.costCents;
   const soldCost =
     productionCost !== null && wine.produced
-      ? Math.round((productionCost * accounts.sold) / wine.produced)
+      ? Math.round(
+          (productionCost * (accounts.sold + (wine.opened ?? 0))) /
+            wine.produced,
+        )
       : null;
   return {
     revenueCents: accounts.revenueCents,
@@ -102,7 +105,8 @@ export function releaseFacts(wine: Wine) {
   const result = releaseResult(wine);
   const recordedSold = wine.accounts?.sold ?? 0;
   const salesComplete =
-    wine.produced !== null && recordedSold === wine.produced - wine.bottles;
+    wine.produced !== null &&
+    recordedSold === wine.produced - wine.bottles - (wine.opened ?? 0);
   const profitCents = salesComplete ? result.marginCents : null;
   return {
     ...result,
@@ -115,7 +119,9 @@ export function releaseFacts(wine: Wine) {
         : null,
     soldPercent:
       wine.produced !== null && wine.produced > 0
-        ? ((wine.produced - wine.bottles) / wine.produced) * 100
+        ? ((wine.produced - wine.bottles - (wine.opened ?? 0)) /
+            wine.produced) *
+          100
         : null,
   };
 }

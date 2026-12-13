@@ -55,7 +55,9 @@ function ReleaseHistory({
                 <small>
                   {vintage(wine.components)} ·{' '}
                   {wine.bottles === 0
-                    ? 'Sold out'
+                    ? wine.opened
+                      ? 'No stock'
+                      : 'Sold out'
                     : `${wine.bottles.toLocaleString()} bottles in stock`}
                 </small>
               </span>
@@ -85,6 +87,12 @@ function ReleaseHistory({
                   <dt>Remaining</dt>
                   <dd>{wine.bottles.toLocaleString()}</dd>
                 </div>
+                {!!wine.opened && (
+                  <div>
+                    <dt>Opened</dt>
+                    <dd>{wine.opened}</dd>
+                  </div>
+                )}
                 {privateStock(wine) > 0 && (
                   <div>
                     <dt>Private Collection</dt>
@@ -237,9 +245,9 @@ export function WineLines({
       {state.lines.length > 0 && (
         <p className="history-profit-note">
           Profit is recorded wine sales minus the production cost of bottles
-          sold and all marketing and judging fees. It excludes vine care, estate
-          upkeep, research, and equipment. Missing older records show
-          “Unrecorded”.
+          sold or opened, marketing, judging and cup fees. It excludes vine
+          care, estate upkeep, research, and equipment. Missing older records
+          show “Unrecorded”.
         </p>
       )}
       {state.lines.length === 0 ? (
@@ -322,7 +330,7 @@ export function WineLines({
                         {line.founded}
                         {result.best !== null &&
                           ` · Best ${result.best} points`}
-                        {stock === 0 && totalReleases > 0 && ' · Sold out'}
+                        {stock === 0 && totalReleases > 0 && ' · No stock'}
                       </p>
                     </div>
                   </div>

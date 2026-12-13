@@ -1,3 +1,4 @@
+import { CollectionTable } from './CollectionTable';
 import { Team } from './Team';
 import { AnnualCup } from './AnnualCup';
 import { vineRecord, vineStage } from './vines';
@@ -1223,10 +1224,17 @@ export function Market({ state, dispatch, navigate }: Props) {
               </span>
             </div>
             <p className="private-collection-note">
-              These bottles are protected from all sales and still use warehouse
-              space. Open a wine to revisit its story, keep more, or return
-              bottles to stock.
+              These bottles are protected from shop, wholesale and contract
+              sales and still use warehouse space. Open a wine to revisit its
+              story, keep more, or return bottles to stock.
             </p>
+            {collection.length > 0 && (
+              <CollectionTable
+                state={state}
+                wines={collection}
+                dispatch={dispatch}
+              />
+            )}
             {collection.length ? (
               <WineCollection
                 key="private"

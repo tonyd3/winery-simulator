@@ -110,8 +110,8 @@ export function FinanceReport({ state }: { state: GameState }) {
           Direct costs include harvest crew, fermentation, maturation service,
           cellar tasting and the actual cost of bottling kits. Starting kits are
           free. Partial blends and releases carry their share of costs. Margin
-          is recorded sales minus the cost of bottles sold and all marketing and
-          judging fees. Unsold production cost stays in inventory.
+          is recorded sales minus the cost of bottles sold or opened, marketing,
+          judging and cup fees. Remaining production cost stays in inventory.
         </p>
         <p>
           Margins exclude vine care, upkeep, research and capital purchases; use
@@ -133,7 +133,7 @@ export function FinanceReport({ state }: { state: GameState }) {
                   <tr>
                     <th>Release</th>
                     <th>Sales</th>
-                    <th>Direct cost sold</th>
+                    <th>Sold & opened cost</th>
                     <th>Promotion</th>
                     <th>Margin</th>
                     <th>Inventory cost</th>
