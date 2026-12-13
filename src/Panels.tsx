@@ -1,3 +1,4 @@
+import { profiles, collectorPremium } from './vintageClimate';
 import { Signature } from './Signature';
 import { Contracts } from './BuyerContracts';
 import { parcelLabel } from './parcelProvenance';
@@ -949,6 +950,26 @@ function WineCard({
             <summary>Tasting notes & provenance</summary>
             <Composition parts={w.components} state={state} />
             <TastingNotes profile={releaseTasting(w, state)} />
+            {[...new Set(w.components.map((p) => p.harvest?.season))].map(
+              (season) =>
+                season && (
+                  <p key={season} className="subtle">
+                    {profiles[season].name}
+                    {season === 'legendary'
+                      ? ' · Collector price premium after three years'
+                      : ''}
+                  </p>
+                ),
+            )}
+            {collectorPremium(w, calendar(state.week).year) > 0 && (
+              <p>
+                Collector demand · +
+                {(collectorPremium(w, calendar(state.week).year) * 100).toFixed(
+                  1,
+                )}
+                % suggested price
+              </p>
+            )}
             <p className="fine-print">
               {w.estate} · Line established Year {w.founded}
             </p>

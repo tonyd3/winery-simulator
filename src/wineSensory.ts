@@ -109,8 +109,15 @@ function vintageCharacter(
   return {
     aromas,
     expression: tone,
-    body: base.body + ripeness * 0.3,
-    acidity: base.acidity - ripeness * 0.65,
+    body: base.body + ripeness * 0.3 + (harvest?.season === 'hot' ? 0.45 : 0),
+    acidity:
+      base.acidity -
+      ripeness * 0.65 +
+      (harvest?.season === 'cool'
+        ? 0.55
+        : harvest?.season === 'hot'
+          ? -0.55
+          : 0),
     tannin: base.tannin * (1 - ripeness * 0.08),
   };
 }

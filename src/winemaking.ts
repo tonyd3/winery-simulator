@@ -1,3 +1,4 @@
+import { seasonSchema } from './vintageClimate';
 import { parcelProvenanceSchema, parcelKey } from './parcelProvenance';
 import { centsSchema, archivedAccountsSchema } from './finance';
 import { z } from 'zod';
@@ -80,6 +81,7 @@ export const harvestCharacterSchema = z
   .object({
     ripeness: z.number().finite().min(80).max(100),
     health: z.number().finite().min(0).max(100),
+    season: seasonSchema.optional(),
     sunExposure: z.number().finite().min(0).max(1),
   })
   .strict();
@@ -282,7 +284,7 @@ export function combine(parts: WineComponent[]): WineComponent[] {
     const maturationKey = aging
       ? `${aging.vessel}:${aging.weeks}:${'version' in aging ? `${aging.version}:${aging.oakDominant}` : 'legacy'}`
       : 'unrecorded';
-    const key = `${wineSourceKey(part)}:${part.quality}:${maturationKey}:${part.fermentation ?? 'unrecorded'}:${part.techniques ? techniqueKey(part.techniques) : 'unrecorded'}:${harvest ? `${harvest.ripeness}:${harvest.health}:${harvest.sunExposure}` : 'unrecorded'}`;
+    const key = `${wineSourceKey(part)}:${part.quality}:${maturationKey}:${part.fermentation ?? 'unrecorded'}:${part.techniques ? techniqueKey(part.techniques) : 'unrecorded'}:${harvest ? `${harvest.ripeness}:${harvest.health}:${harvest.sunExposure}:${harvest.season ?? ''}` : 'unrecorded'}`;
     const existing = grouped.get(key);
     if (existing) {
       existing.ml += part.ml;

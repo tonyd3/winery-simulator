@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { calendar } from './game';
+import { profiles } from './vintageClimate';
+import { calendar, growingSeason } from './game';
 import type { GameState } from './game';
 import type { Dispatch } from './Panels';
 import { estateJournal } from './vintageJournal';
@@ -124,6 +125,14 @@ export function VintageBook({
             Year <em>{selectedYear}</em>
           </h3>
           <RegionLandscape region={state.region} />
+          {state.estates
+            .filter((e) => e.founded <= selectedYear)
+            .map((e) => (
+              <p className="book-footnote" key={e.id}>
+                {e.name} ·{' '}
+                {profiles[growingSeason(selectedYear, e.region)].name}
+              </p>
+            ))}
           <dl className="vintage-totals">
             <div>
               <dt>Harvest recorded</dt>

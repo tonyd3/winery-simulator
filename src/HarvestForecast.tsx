@@ -1,3 +1,5 @@
+import { profiles } from './vintageClimate';
+import { calendar, getLand, growingSeason } from './game';
 import { ArrowRight } from 'lucide-react';
 import { harvestQuality, harvestYield } from './game';
 import type { GameState, Plot } from './game';
@@ -17,6 +19,8 @@ export function HarvestForecast({
   plot: Plot;
   onBuild: () => void;
 }) {
+  const date = calendar(state.week);
+  const season = growingSeason(date.year, getLand(state, plot.id).region);
   const effects = harvestInvestmentEffects(state, plot);
   const investments = state.upgrades.filter((id) => UPGRADES[id].harvest);
   return (
@@ -35,6 +39,12 @@ export function HarvestForecast({
           ? ' · 10% less from selective picking'
           : ''}
         .{plot.growth < 80 ? ' Harvest unlocks at 80% ripeness.' : ''}
+      </p>
+      <p>
+        <strong>{profiles[season].name} · </strong>
+        {season === 'storm' && date.week >= 8
+          ? 'Storm damage reduced yield by 20%.'
+          : profiles[season].detail}
       </p>
       {investments.length > 0 && (
         <details className="harvest-upgrades">

@@ -1,3 +1,4 @@
+import { collectorPremium } from './vintageClimate';
 import { signatureSchema, styleDemand, fitsStyle, styles } from './houseStyle';
 import type { Style } from './houseStyle';
 import { buyers, clientSchema, handleOrder } from './contracts';
@@ -1209,6 +1210,27 @@ export const plotPlantingCost = (s: GameState, p: Plot, variety: Variety) =>
   Math.round(
     plantingCost(s, variety, getLand(s, p.id).region) * plotScale(p.expansions),
   );
+// Use the same regional weather stream as the vines, without advancing the save RNG.
+export function growingSeason(year: number, region: RegionId) {
+  if (year === 1) return 'classic';
+  const first = (year - 1) * 12;
+  if (weatherRoll(first + 8, region, 'squall') < 0.2) return 'storm';
+  const summer = [4, 5, 6].map((i) => weather(first + i, region));
+  const mean = summer.reduce((sum, w) => sum + w.temp, 0) / 3;
+  const normal = 26 + (REGIONS[region].heat - 3) * 2;
+  if (
+    vintageWeatherQuality(first + 6, region) >= 2 &&
+    summer.every((w) => w.name === 'Sunshine')
+  )
+    return 'legendary';
+  if (
+    mean >= normal + 3 ||
+    summer.filter((w) => w.name === 'Dry spell').length >= 2
+  )
+    return 'hot';
+  if (mean <= normal + 0.5) return 'cool';
+  return 'classic';
+}
 export const harvestYield = (
   s: GameState,
   p: Plot,
@@ -1220,7 +1242,12 @@ export const harvestYield = (
           plotScale(expansions) *
           (0.6 + p.health * 0.004) *
           getVariety(s, p.variety).yieldFactor *
-          harvestInvestmentEffects(s, p).yieldMultiplier,
+          harvestInvestmentEffects(s, p).yieldMultiplier *
+          (calendar(s.week).week >= 8 &&
+          growingSeason(calendar(s.week).year, getLand(s, p.id).region) ===
+            'storm'
+            ? 0.8
+            : 1),
       )
     : 0;
 export const estatePlots = (s: GameState, id = s.activeEstate) =>
@@ -1427,13 +1454,20 @@ export const fairPrice = (
 };
 export const retailPrice = (
   wine: Pick<Wine, 'quality'> &
-    Partial<Pick<Wine, 'marketingWeeks' | 'judging'>>,
+    Partial<Pick<Wine, 'marketingWeeks' | 'judging' | 'components'>>,
   s: GameState,
 ) =>
   Math.min(
     bottlePriceLimit(s),
     Math.round(
       fairPrice(wine, s.reputation) *
+        (1 +
+          (wine.components
+            ? collectorPremium(
+                { components: wine.components },
+                calendar(s.week).year,
+              )
+            : 0)) *
         (upgradeActive(s, 'sommelier') && wine.quality >= 80 ? 1.08 : 1),
     ),
   );
@@ -2152,6 +2186,21 @@ export function act(current: GameState, action: Action): GameState {
         );
       }
       const date = calendar(s.week);
+      if (date.week === 7)
+        for (const estate of s.estates) {
+          if (
+            growingSeason(date.year, estate.region) === 'storm' &&
+            estatePlots(s, estate.id).some(
+              (p) => p.variety && p.harvestedYear !== date.year,
+            )
+          )
+            note(
+              s,
+              estate.name +
+                ' · Storm next week. Pick ready grapes now or lose 20% of unpicked fruit.',
+              'warning',
+            );
+        }
       for (const p of s.plots.filter((p) => p.owned && p.variety)) {
         const region = getLand(s, p.id).region;
         const sky = weather(s.week, region);
@@ -2173,6 +2222,11 @@ export function act(current: GameState, action: Action): GameState {
         }
         if (date.season !== 'Winter' && p.harvestedYear !== date.year) {
           const previous = p.growth;
+          const season = growingSeason(date.year, region);
+          const color = getVariety(s, p.variety!).wineType;
+          const favored =
+            (season === 'hot' && color === 'Red') ||
+            (season === 'cool' && color === 'White');
           const fit = suitability(s, p.variety!, undefined, region);
           const resilience = Math.min(
             7,
@@ -2185,6 +2239,7 @@ export function act(current: GameState, action: Action): GameState {
               9 +
               Math.round(random(s) * 5) +
               sky.growth +
+              (date.season === 'Summer' && favored ? 1 : 0) +
               (upgradeActive(s, 'irrigation') ? 3 : 0) +
               (upgradeActive(s, 'viticulturist') ? 2 : 0) +
               fit.growth,
@@ -2689,6 +2744,7 @@ export function act(current: GameState, action: Action): GameState {
           ripeness: p.growth,
           health: p.health,
           sunExposure: sunnyWeeks / growingWeeks,
+          season: growingSeason(calendar(s.week).year, land.region),
         },
         estateId: land.estateId,
         parcel: { id: land.id, name: land.name, soil: land.soil },
@@ -3105,7 +3161,7 @@ export function act(current: GameState, action: Action): GameState {
         salesSinceTracking: 0,
         marketingWeeks: 0,
         judging: null,
-        price: retailPrice({ quality: q }, s),
+        price: retailPrice({ quality: q, components }, s),
         listed: false,
         shelfSpace: 0,
         year: Math.max(...components.map((p) => p.year)),
