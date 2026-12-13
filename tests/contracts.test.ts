@@ -25,3 +25,19 @@ test('a buyer takes only selling stock and rewards repeat business', () => {
   assert.equal(offer(s, 0).status, 'missed');
   assert.equal(offer(s, 0).loyalty, 0);
 });
+
+test('repeat clients commission exclusive menus and keep their tier through export', () => {
+  let s = stockWine(82, 400);
+  const id = s.wines[0].id;
+  for (let year = 1; year <= 3; year++) {
+    s = act(s, { type: 'acceptOrder', buyer: 0 });
+    s = act(s, { type: 'deliverOrder', buyer: 0, id });
+    while (s.week <= year * 12) s = act(s, { type: 'advance' });
+  }
+  s = deserialize(serialize(s));
+  assert.match(offer(s, 0).brief, /Chef/);
+  assert.equal(offer(s, 0).total, 84 * 32 + 250);
+  s = act(s, { type: 'acceptOrder', buyer: 0 });
+  s.wines[0].quality = 70;
+  assert.throws(() => act(s, { type: 'deliverOrder', buyer: 0, id }));
+});

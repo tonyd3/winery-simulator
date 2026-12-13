@@ -32,6 +32,15 @@ function Order({ state, dispatch, id }: Props & { id: number }) {
         </span>
         <h3>{deal.name}</h3>
         <p>{deal.brief}</p>
+        {deal.status === 'open' && (
+          <p>
+            {wines.some((w) => saleStock(w) >= deal.bottles)
+              ? 'Ready to supply from current stock.'
+              : 'You’ll need a qualifying release with ' +
+                deal.bottles +
+                ' bottles available.'}
+          </p>
+        )}
         {active &&
           (!selected ? (
             <p>No matching release in selling stock yet.</p>
@@ -67,6 +76,9 @@ function Order({ state, dispatch, id }: Props & { id: number }) {
             {active ? (
               <button
                 className="button primary"
+                aria-label={
+                  'Deliver ' + deal.bottles + ' bottles to ' + deal.name
+                }
                 disabled={!selected || saleStock(selected) < deal.bottles}
                 onClick={() =>
                   dispatch({ type: 'deliverOrder', buyer: id, id: selected.id })
@@ -77,6 +89,7 @@ function Order({ state, dispatch, id }: Props & { id: number }) {
             ) : (
               <button
                 className="button secondary"
+                aria-label={'Accept order from ' + deal.name}
                 onClick={() => dispatch({ type: 'acceptOrder', buyer: id })}
               >
                 Accept order
@@ -106,8 +119,9 @@ export function Contracts({ state, dispatch }: Props) {
           <p>
             Supply one release per order. Accepting leaves shop stock on sale.
             Deliver on time to earn larger orders and $2 more per bottle each
-            year, up to five levels. Preferred partners add a $250 exclusive
-            booking fee after three deliveries. A missed order costs one level.
+            year, up to five levels. After three deliveries, preferred partners
+            request exclusive wines and pay an extra $250 per order. A missed
+            order costs one level.
           </p>
         </div>
       </div>

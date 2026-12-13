@@ -1,3 +1,4 @@
+import { fitsStyle } from './houseStyle';
 import { z } from 'zod';
 import type { GameState, Wine } from './game';
 import { calendar, getVariety } from './game';
@@ -7,6 +8,8 @@ export const buyers = [
   {
     name: 'Le Petit Jardin',
     kind: 'Neighbourhood bistro',
+    exclusive:
+      'Chef’s table · A single grape rated at least 75 for our anniversary menu.',
     brief: 'A house pour for our lunch tables. Any wine rated 65 or more.',
     bottles: 48,
     price: 26,
@@ -15,6 +18,8 @@ export const buyers = [
   {
     name: 'Hôtel Amarante',
     kind: 'Coastal hotel',
+    exclusive:
+      'Summer wedding · A steel-fermented white with fresh or bright acidity, no detectable oak and at least 75 points.',
     brief:
       'An all-white wine fermented and matured in steel. At least 70 points.',
     bottles: 72,
@@ -24,6 +29,8 @@ export const buyers = [
   {
     name: 'Bell & Sons',
     kind: 'Wine merchant',
+    exclusive:
+      'Library selection · Full-bodied or firm reds with an oak aroma, rated at least 80.',
     brief:
       'A red with oak fermentation or wood maturation throughout. At least 75 points.',
     bottles: 96,
@@ -33,6 +40,8 @@ export const buyers = [
   {
     name: 'The Lantern Society',
     kind: 'Collectors',
+    exclusive:
+      'Founders’ dinner · A 90-point or better blend from at least two vintage years.',
     brief: 'A blend of two or more grapes rated at least 90.',
     bottles: 24,
     price: 135,
@@ -67,6 +76,7 @@ export function offer(s: GameState, id: number) {
   const bottles = buyer.bottles + 12 * tier;
   return {
     ...buyer,
+    brief: tier >= 3 ? buyer.exclusive : buyer.brief,
     year,
     loyalty,
     status,
@@ -76,6 +86,24 @@ export function offer(s: GameState, id: number) {
 }
 export function suitsBuyer(s: GameState, w: Wine, id: number) {
   const parts = w.components;
+  if (offer(s, id).loyalty >= 3) {
+    switch (id) {
+      case 0:
+        return (
+          w.quality >= 75 && new Set(parts.map((p) => p.variety)).size === 1
+        );
+      case 1:
+        return (
+          w.quality >= 75 &&
+          parts.every((p) => p.fermentation === 'steel') &&
+          fitsStyle(s, w, 'crisp')
+        );
+      case 2:
+        return w.quality >= 80 && fitsStyle(s, w, 'bold');
+      case 3:
+        return w.quality >= 90 && new Set(parts.map((p) => p.year)).size >= 2;
+    }
+  }
   switch (id) {
     case 0:
       return w.quality >= 65;
