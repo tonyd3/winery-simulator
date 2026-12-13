@@ -647,9 +647,12 @@ export const stateSchema = z
       s.cups &&
       (new Set(s.cups.map((e) => e.year)).size !== s.cups.length ||
         s.cups.some(
-          (e) =>
+          (e, i) =>
+            e.id >= s.nextId ||
+            e.founded > e.year ||
+            (i > 0 && s.cups![i - 1].year <= e.year) ||
             e.year > calendar(s.week).year ||
-            !!e.standings !== s.week >= e.year * 12 ||
+            Boolean(e.standings) !== s.week >= e.year * 12 ||
             !e.wine.home ||
             (e.standings && e.standings.filter((p) => p.home).length !== 1),
         ))

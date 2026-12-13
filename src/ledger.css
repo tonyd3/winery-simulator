@@ -96,10 +96,44 @@
   flex-wrap: wrap;
   row-gap: 0;
 }
-@media (max-width: 560px) {
-  .market-workspace .department-tabs {
-    justify-content: flex-start;
-    column-gap: 18px;
+.cup-bottles {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.cup-bottles figure {
+  margin: 0;
+  text-align: center;
+  background: var(--paper);
+  padding: 14px;
+  border-radius: 70px 70px var(--radius) var(--radius);
+}
+.cup-bottles figcaption {
+  font-weight: 600;
+  font-size: 12px;
+}
+.cup-heading svg {
+  flex-shrink: 0;
+}
+@media (max-width: 720px) {
+  .cup-bottles {
+    margin-top: 18px;
+    gap: 8px;
+  }
+  .cup-heading svg {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .market-workspace .department-tabs:has(button:nth-child(5)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0 4px;
+  }
+  .market-workspace .department-tabs button {
+    grid-column: span 2;
+  }
+  .market-workspace .department-tabs button:nth-last-child(-n + 2) {
+    grid-column: span 3;
   }
 }
 

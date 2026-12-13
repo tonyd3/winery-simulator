@@ -50,7 +50,7 @@ export const entrySchema = z
       .optional(),
   })
   .strict();
-type Entry = z.infer<typeof entrySchema>;
+export type Entry = z.infer<typeof entrySchema>;
 export function qualifies(w: Wine, c: Class) {
   if (!saleStock(w)) return false;
   const grapes = new Set(w.components.map((p) => p.variety)).size;
@@ -77,7 +77,10 @@ export function register(s: GameState, w: Wine, c: Class): Entry {
     id: w.id,
     release: w.release,
     design: w.design,
-    vintage: vintage(w.components),
+    vintage:
+      vintage(w.components).length <= 100
+        ? vintage(w.components)
+        : 'Multi-vintage · through Year ' + w.year,
     white: getVariety(s, w.variety).wineType === 'White',
     founded: w.founded,
     wine: {

@@ -10,9 +10,60 @@ import {
   podium,
   rivals,
 } from './competition';
-import type { Class } from './competition';
+import type { Class, Entry } from './competition';
 import type { Dispatch } from './Panels';
 import { WineBottle } from './WinePresentation';
+
+import type { LabelDesign } from './winemaking';
+import { REGION_IDS, REGIONS } from './catalog';
+const rivalDesigns: LabelDesign[] = [
+  { style: 'estate', bottle: 'shouldered', color: 'claret' },
+  { style: 'heritage', bottle: 'rounded', color: 'ochre', finish: 'wax' },
+  { style: 'modern', bottle: 'shouldered', color: 'ink' },
+  { style: 'botanical', bottle: 'slender', color: 'olive' },
+  { style: 'parcel', bottle: 'flask', color: 'terracotta' },
+  { style: 'vintage', bottle: 'tapered', color: 'dusk' },
+  { style: 'botanical', bottle: 'shouldered', color: 'claret', paper: 'ivory' },
+  { style: 'estate', bottle: 'rounded', color: 'olive' },
+];
+function CupBottles({ entry: e }: { entry: Entry }) {
+  const first = e.standings?.[0];
+  const rival = rivals.findIndex(([estate]) => estate === first?.estate);
+  const home = e.standings?.find((p) => p.home);
+  return (
+    <div className="cup-bottles">
+      <figure>
+        <WineBottle
+          name={e.wine.name}
+          estate={e.wine.estate}
+          release={e.release}
+          founded={e.founded}
+          design={e.design}
+          white={e.white}
+          year={e.vintage}
+        />
+        <figcaption>
+          {first?.home ? 'Winner' : 'Your entry'}
+          {home ? ' · ' + home.points : ''}
+        </figcaption>
+      </figure>
+      {first && !first.home && rival >= 0 && (
+        <figure>
+          <WineBottle
+            name={first.name}
+            estate={first.estate}
+            release={e.year}
+            founded={1}
+            design={rivalDesigns[rival]}
+            white={rival === 3}
+            year={'Year ' + e.year}
+          />
+          <figcaption>Winner · {first.points}</figcaption>
+        </figure>
+      )}
+    </div>
+  );
+}
 
 export function AnnualCup({
   state,
@@ -31,7 +82,7 @@ export function AnnualCup({
   const entered = history.find((e) => e.year === year);
   return (
     <section className="operations-page">
-      <div className="section-intro">
+      <div className="section-intro cup-heading">
         <div>
           <h2>International wine cup</h2>
           <p>
@@ -114,9 +165,10 @@ export function AnnualCup({
       )}
       <details className="ledger-detail">
         <summary>Meet the rival houses</summary>
-        {rivals.map(([name, wine, specialty]) => (
+        {rivals.map(([name, wine, specialty], i) => (
           <p key={name}>
-            <b>{name}</b> · {wine} · {specialty} ·{' '}
+            <b>{name}</b> · {REGIONS[REGION_IDS[i]].name} · {wine} · {specialty}{' '}
+            ·{' '}
             {
               history.filter(
                 (e) => e.standings?.[0].estate === name && !e.standings[0].home,
@@ -171,17 +223,7 @@ export function AnnualCup({
               <p>Awaiting the jury</p>
             )}
           </div>
-          <div>
-            <WineBottle
-              name={e.wine.name}
-              estate={e.wine.estate}
-              release={e.release}
-              founded={e.founded}
-              design={e.design}
-              white={e.white}
-              year={e.vintage}
-            />
-          </div>
+          <CupBottles entry={e} />
         </article>
       ))}
       {history.length > limit && (

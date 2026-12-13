@@ -22,3 +22,22 @@ test('annual cup takes one paid entry, persists standings after sellout and reop
     a.cups,
   );
 });
+
+test('unusually long multi-vintage labels do not break cup saves', () => {
+  const s = stockWine(91);
+  const w = s.wines[0];
+  s.week = 600;
+  w.year = 50;
+  w.components = Array.from({ length: 50 }, (_, i) => ({
+    ...w.components[0],
+    ml: 1500,
+    year: i + 1,
+  }));
+  s.week++;
+  const entered = act(s, {
+    type: 'enterCup',
+    category: 'Wine of the year',
+    id: w.id,
+  });
+  assert.deepEqual(deserialize(serialize(entered)).cups, entered.cups);
+});
