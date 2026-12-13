@@ -23,7 +23,7 @@ npm run build    # TypeScript checks and production bundle
 npm run preview  # Serve the production build locally
 ```
 
-Requires Node.js 22 or newer. Built with React, TypeScript, Vite, and Zod. All artwork is original SVG rendered by the game; no image service or API key is required. Fonts use Google Fonts with system fallbacks.
+Requires Node.js 22 or newer. Built with React, TypeScript, Vite, and Zod. The game draws its own SVG artwork and bundles Fraunces and DM Sans locally through Fontsource. It needs no external image service or API key.
 
 ## Agent playtesting
 
@@ -44,7 +44,7 @@ The year has 12 game weeks: spring 1–3, summer 4–6, autumn 7–9, winter 10�
 
 Weather varies by region and year, with a wider temperature range. Sunshine adds one point to weekly ripening; overcast weather subtracts one and dry spells subtract two. Dry spells still stress vine health, with irrigation and resilient grapes providing protection. Spring and summer weather also adjust harvest quality by up to **−3 to +3 points**, so equally well-tended grapes can differ between vintages. That adjustment stays fixed through autumn. Reloading or unrelated actions cannot reroll weather, and already-harvested grapes and recorded wine scores keep their quality.
 
-**In the vines**, above the estate map, shows every planted parcel in the selected estate with ripeness and vine-health percentages and bars. Click a row to select its parcel. **Tend all** restores up to 16 health points to each eligible parcel, skipping fully healthy, already-tended, harvested and dormant vines. **Harvest all ready** picks all parcels at 80%+ ripeness across that estate’s districts, preserving separate lots and provenance. Both show their total charge and reject the entire action if cash or fresh-lot capacity is insufficient. Other estates are unaffected. Waiting for 100% ripeness remains a quality decision.
+The **Parcel ledger** below the map shows ripeness, vine health and estimated grape quality for each planted parcel in the selected estate. Select a row to open that parcel. Two controls above the map apply to the entire estate. **Tend all** restores up to 16 health points to each eligible parcel, skipping fully healthy, already-tended, harvested and dormant vines. **Harvest all ready** picks all parcels at 80%+ ripeness across that estate’s districts, preserving separate lots and provenance. Both show their total charge and reject the entire action if cash or fresh-lot capacity is insufficient. Other estates are unaffected. Waiting for 100% ripeness remains a quality decision.
 
 **Next week** advances one turn. The 1×, 2×, and 4× controls advance every 6, 3, and 1.5 seconds. Switching away from the tab pauses the game; reopening a save always starts paused. There is no offline simulation.
 
@@ -96,7 +96,7 @@ Neighboring parcels cost $14,000 (River meadow), $16,800 (Hilltop parcel), and $
 
 To grow more of a grape already planted, select its parcel on the **Estate** map and use **Grow more here → Expand plot**. Each purchase adds half the original acreage, with four expansions reaching three times the original size. The preview shows price, mature yield, and cellar tank needs. New rows on planted plots join the crop next spring; the current harvest stays unchanged. Each purchase adds $15 weekly upkeep, and care, planting, and harvest costs scale with size. For example, South slope grows from 1.2 to 1.8 ha for $3,600, taking its healthy Merlot yield from 360 to 540 kg once established. See [plot expansion rules](docs/plot-expansion.md).
 
-To add more parcels or properties, open **Build → Land & estates**, or use **Expand your holdings** above the estate map.
+To add more parcels or properties, open **Build → Land & estates**, or use **Expand your holdings** (**Expand** on phones) above the estate map.
 
 - **Add a vineyard district:** unlock six parcels totaling 6.8 ha for separate purchase. District prices rise across your whole portfolio: $75,000, $300,000, $675,000, $1.2M, then further increases. Each adds $35 weekly upkeep; a new region does not reset the price. Each parcel costs $14,000–$19,200 and adds $25 weekly upkeep once bought. Buying a district adds no owned land; buy each parcel before planting or enlarging it. Vines, cellar space, and tanks cost extra.
 - **Acquire a regional estate:** choose an unowned region and name the estate (or generate a name). Acquisitions cost $250,000, $1M, $2.25M, $4M, $6.25M, $9M, and $12.25M as your portfolio grows. The current and following acquisition prices appear before buying. Includes three empty parcels totaling 3 ha and three neighboring parcels available to buy; cellar equipment is separate. Adds $175 weekly upkeep before further purchases. Existing saves retain all previously owned parcels and historical purchase prices.
@@ -215,7 +215,7 @@ Prestige improves suggested prices, shopper interest, and hospitality attendance
 - Saves are local to the browser and origin. There is no account or cloud synchronization. Export before clearing browser data, moving ports, deploying to a new address, or changing devices.
 - JSON export and import were verified with a completed custom-grape estate in the in-app browser. Export was also verified in Chrome during the initial game validation. Browser host support may vary.
 
-The **Guide** is available from the desktop sidebar and from Save & settings on all screen sizes.
+Open the **Guide** from the question mark in the header or from **Save & settings**.
 
 ## Code map
 
@@ -256,7 +256,8 @@ The **Guide** is available from the desktop sidebar and from Save & settings on 
 - `src/cellarTechniques.ts`, `src/GrapeArrival.tsx`: batch technique rules, progress labels, and per-harvest cellar choices.
 - `src/catalog.ts`: 64 grape definitions, eight regions, and 97 research projects.
 - `src/Regions.tsx`: new-estate region selection.
-- `src/RegionLandscape.tsx`: distinct SVG postcards for all eight regions.
+- [RegionLandscape.tsx](src/RegionLandscape.tsx) draws the eight regional landscapes for setup, the cellar, holdings and the journal.
+- [DepartmentArt.tsx](src/DepartmentArt.tsx) draws the small illustrations beside the six main page titles.
 - `src/Research.tsx` and `src/ResearchProjects.tsx`: research departments, exact prerequisite navigation, active studies, and the study ledger.
 - `src/researchPlanning.ts` and `src/ResearchDecisions.tsx`: outcome paths and economics, study payoffs, and the manual shortlist.
 - `src/GrapeLibrary.tsx` and `src/BreedingNursery.tsx`: grape comparisons, introductory/full trials, and offspring previews.

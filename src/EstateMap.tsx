@@ -1,95 +1,122 @@
 import {
   EstateTerrain,
+  EstateLanes,
   EstateTree,
   RegionalBuilding,
   SEASON_PALETTES,
 } from './EstateScenery';
 import { CrestDrawing } from './HouseCrest';
 import { DEFAULT_HOUSE } from './houseIdentity';
-import { weather } from './game';
 import { districtForPlot, plotId } from './estates';
 import { useState } from 'react';
-import { Minus, Plus, Maximize2 } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { Grape, Minus, Plus, Maximize2 } from 'lucide-react';
 import {
   REGIONS,
+  weather,
   getVariety,
   getLand,
   getEstate,
-  estatePlots,
-  estateArea,
-  hectares,
   calendar,
   readyToHarvest,
 } from './game';
 import type { GameState, Plot } from './game';
 
-function Vines({
+// The field and its low bank share the same softly rounded corners.
+const PARCEL =
+  'M-111 -9L-17 -63Q0 -73 17 -63L111 -9Q127 0 111 9L17 63Q0 73 -17 63L-111 9Q-127 0 -111 -9Z';
+
+function VineRows({
   plot,
-  winter,
-  state,
+  season,
+  grapeColor,
+  harvested,
 }: {
   plot: Plot;
-  winter: boolean;
-  state: GameState;
+  season: string;
+  grapeColor?: string;
+  harvested: boolean;
 }) {
+  if (!plot.owned) {
+    return (
+      <g fill="none" strokeLinecap="round">
+        <path
+          d="M-83 7q21 -18 45 -26t49 -20M-38 31q30 -9 53 -23t61 -20M16 38q28 -10 41 -20"
+          stroke="#657c49"
+          strokeWidth="7"
+          opacity=".11"
+        />
+        <path
+          d="M-55 3l-3-5m3 5 4-7m71 27 4-6m32-24-4-6m4 6 3-7"
+          stroke="#7f905c"
+          strokeWidth="2.5"
+        />
+      </g>
+    );
+  }
+
+  const autumn = season === 'Autumn';
+  const dormant = season === 'Winter';
+  const [shade, leaf, light] = autumn
+    ? ['#99613d', '#c88a40', '#efbe61']
+    : plot.growth < 30
+      ? ['#68804e', '#92ab5e', '#bdce7c']
+      : ['#325c43', '#547d45', '#95af55'];
   return (
-    <>
-      {Array.from({ length: 6 }, (_, row) => {
-        const yy = -56 + row * 22;
-        return (
-          <g key={row}>
-            <path
-              d={`M${-61 * 0.87 - yy * 0.87},${-61 * 0.5 + yy * 0.5} l108 62`}
-              stroke={plot.variety ? '#acaa76' : '#c8bc8c'}
-              strokeWidth="8"
-              opacity=".55"
-            />
-            {plot.variety &&
-              Array.from({ length: 8 }, (_, col) => {
-                const xx = -65 + col * 19;
-                const x = (xx - yy) * 0.87;
-                const y = (xx + yy) * 0.5;
-                return (
-                  <g key={col} transform={`translate(${x} ${y})`}>
-                    <path d="M0 0v-15" stroke="#8e7c58" strokeWidth="2.1" />
-                    {!winter && (
-                      <>
-                        <path
-                          d="M-8-8C-14-13-9-20-3-17C0-25 9-22 9-16C18-15 13-5 6-7C0-2-5-5-8-8"
-                          fill={
-                            calendar(state.week).season === 'Autumn'
-                              ? '#a8914f'
-                              : plot.growth >= 80
-                                ? '#708549'
-                                : plot.growth < 30
-                                  ? '#a1ac6b'
-                                  : '#839853'
-                          }
-                        />
-                        <path
-                          d="M-6-14Q0-22 6-16"
-                          stroke="#a2ae65"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                        />
-                        {plot.growth > 50 && (
-                          <g fill={getVariety(state, plot.variety!).color}>
-                            <circle cx="-4" cy="-8" r="2.5" />
-                            <circle cx="0" cy="-7" r="2.5" />
-                            <circle cx="-2" cy="-4" r="2.2" />
-                          </g>
-                        )}
-                      </>
-                    )}
-                  </g>
-                );
-              })}
-          </g>
-        );
-      })}
-    </>
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {[-44, -22, 0, 22, 44].map((offset) => (
+        <g
+          key={offset}
+          transform={`translate(${-offset * 0.87} ${offset / 2})`}
+        >
+          <path
+            d="M-46 -26L46 27"
+            stroke="#876238"
+            strokeWidth="7"
+            opacity=".22"
+          />
+          {plot.variety && (
+            <>
+              <path
+                d="M-46 -27v-15m46 42v-15m46 42v-15"
+                stroke="#816444"
+                strokeWidth="3"
+              />
+              {dormant ? (
+                <path d="M-46 -37L46 16" stroke="#967c5b" strokeWidth="2.5" />
+              ) : (
+                <>
+                  <path
+                    d="M-45 -36Q-3 -14 46 16"
+                    stroke={shade}
+                    strokeWidth="15"
+                  />
+                  <path
+                    d="M-46 -34Q-55 -42-45 -46Q-39 -49-32 -42Q-24 -43-21 -36Q-9 -36-5 -26Q6 -26 10 -17Q21 -17 25 -9Q35 -9 38 0Q50 0 52 10Q55 17 46 19L-46 -31Z"
+                    fill={leaf}
+                  />
+                  <path
+                    d="M-47 -41Q-42 -46-34 -39M-26 -36Q-18 -31-14 -31M-5 -23Q2 -23 6 -18M16 -13Q21 -12 25 -6M36 2Q43 2 46 7"
+                    stroke={light}
+                    strokeWidth="4"
+                  />
+                  {!harvested && plot.growth > 50 && (
+                    <path
+                      d="M-33 -25l4 1m-3 3v.5M-7 -10l4 1m-3 3v.5M23 7l4 1m-3 3v.5"
+                      stroke={grapeColor}
+                      strokeWidth="5"
+                    />
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </g>
+      ))}
+    </g>
   );
 }
+
 export default function EstateMap({
   state,
   selected,
@@ -124,91 +151,42 @@ export default function EstateMap({
       data-season={date.season}
       style={{ background: REGIONS[estate.region].sky }}
     >
-      <div className="map-heading">
-        <span className="map-heading-label">
-          <span className="map-live-dot" /> ESTATE VIEW
-        </span>{' '}
-        <span className="map-heading-divider" />{' '}
-        <span className="map-heading-details">
-          {estatePlots(state).filter((p) => p.owned).length} parcels ·{' '}
-          {hectares(estateArea(state))} ha · {REGIONS[estate.region].name} ·{' '}
-          {date.season}
-        </span>
-      </div>
       <svg
         className="world"
         viewBox="0 0 1000 660"
         aria-label="Interactive estate map. Select a vineyard parcel to manage it."
       >
-        <defs>
-          <pattern
-            id="terrain-dots"
-            width="25"
-            height="22"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="8" cy="5" r="1" fill="#a9af7435" />
-          </pattern>
-          <filter
-            id="label-shadow"
-            x="-30%"
-            y="-40%"
-            width="160%"
-            height="200%"
-          >
-            <feDropShadow
-              dx="0"
-              dy="3"
-              stdDeviation="3"
-              floodColor="#4b5038"
-              floodOpacity=".1"
-            />
-          </filter>
-        </defs>
         <g
-          style={{
-            transform: `translate(500px, 330px) scale(${zoom}) translate(-500px, -330px)`,
-            transition: 'transform .3s ease',
-          }}
+          className="estate-scene"
+          data-enlarged={zoom > 1}
+          style={{ '--map-zoom': zoom } as CSSProperties}
         >
           <EstateTerrain
             region={estate.region}
             season={date.season}
             wet={sky.name === 'Light rain' || sky.name === 'Overcast'}
           />
-          <g
-            fill="none"
-            stroke="#d2c8a2"
-            strokeWidth="28"
-            strokeLinejoin="round"
-          >
-            <path d="M36 316 502 582 979 307" />
-            <path d="M276 85 754 357" />
-            <path d="M201 419 729 116" />
-            <path d="M515 584V647" />
-          </g>
-          <g
-            fill="none"
-            stroke="#ebe0bb"
-            strokeWidth="21"
-            strokeLinejoin="round"
-          >
-            <path d="M36 313 502 579 979 304" />
-            <path d="M276 82 754 354" />
-            <path d="M201 416 729 113" />
-            <path d="M515 581V647" />
-          </g>
+          <EstateLanes />
           <g aria-hidden="true">
             {[
-              [109, 193, 1],
               [159, 129, 0.7],
+              [85, 166, 0.66],
+              [109, 193, 1],
+              [143, 206, 0.56],
+              [824, 101, 0.92],
               [849, 119, 1.2],
-              [898, 171, 0.7],
+              [885, 133, 0.66],
+              [925, 158, 0.95],
+              [898, 171, 0.78],
+              [948, 412, 0.72],
               [921, 431, 1.1],
+              [901, 455, 0.62],
               [855, 484, 0.9],
               [190, 554, 0.8],
               [218, 574, 0.65],
+              [705, 555, 0.7],
               [725, 581, 1],
+              [756, 596, 0.6],
               [799, 543, 0.6],
             ].map(([x, y, scale], i) => (
               <EstateTree
@@ -221,27 +199,31 @@ export default function EstateMap({
               />
             ))}
           </g>
-          <g opacity=".5" stroke="#8b9f63" strokeWidth="2" fill="none">
-            {Array.from({ length: 24 }, (_, i) => (
-              <path
-                key={i}
-                d={`M${90 + ((i * 137) % 825)} ${95 + ((i * 79) % 480)}l-3-5m3 5 4-6`}
-              />
-            ))}
-          </g>
           {[6, 4, 1, 3, 2, 5].map((local) => {
             const id = plotId(estate.id, district, local);
             const p = state.plots.find((p) => p.id === id)!;
             const l = getLand(state, id);
             const ready = readyToHarvest(p, state.week);
             const active = selected === id;
+            const grape = p.variety ? getVariety(state, p.variety) : null;
+            const harvested = p.harvestedYear === date.year;
+            const status = harvested
+              ? 'Harvested'
+              : date.season === 'Winter'
+                ? 'Dormant'
+                : `${Math.round(p.growth)}% ripe`;
+            const detail = !p.owned
+              ? `Available · $${l.cost.toLocaleString()}`
+              : grape
+                ? `${grape.name} · ${status}`
+                : 'Ready to plant';
             return (
               <g
                 key={id}
                 transform={`translate(${l.x} ${l.y})`}
                 role="button"
                 tabIndex={0}
-                aria-label={`${l.name}, ${p.owned ? (p.variety ? getVariety(state, p.variety).name : 'empty parcel') : 'available to buy'}${ready ? ', ready to harvest' : ''}${p.expansions ? `, expanded to ${l.area} hectares` : ''}`}
+                aria-label={`${l.name}, ${p.owned ? (grape?.name ?? 'empty parcel') : 'available to buy'}${ready ? ', ready to harvest' : ''}${p.expansions ? `, expanded to ${l.area} hectares` : ''}`}
                 aria-pressed={active}
                 onClick={() => onSelect(id)}
                 onKeyDown={(e) => {
@@ -253,41 +235,46 @@ export default function EstateMap({
                 className={`map-parcel ${active ? 'selected' : ''}`}
               >
                 <title>
-                  {l.name} · {l.soil} · {l.area} ha
+                  {l.name} · {l.soil} · {l.area} ha{ready && ' · Harvest ready'}
                 </title>
                 <path
-                  d="M-126 5 0-67 126 5 0 78Z"
-                  fill="#a0a76d"
-                  opacity=".22"
+                  d={PARCEL}
+                  transform="translate(0 5)"
+                  fill="#74602c"
+                  opacity=".18"
                 />
                 <path
                   className="parcel-surface"
-                  d="M-126 0 0-72 126 0 0 72Z"
-                  fill={p.owned ? palette.soil : palette.ground}
-                  stroke={active ? '#805168' : p.owned ? '#b7b888' : '#b2bb8f'}
-                  strokeWidth={active ? '2.5' : '1.5'}
-                  strokeDasharray={p.owned ? undefined : '7 5'}
+                  d={PARCEL}
+                  fill={p.owned ? palette.soil : palette.meadow}
+                  stroke={
+                    active ? 'var(--wine)' : p.owned ? '#a89e6e' : '#868b60'
+                  }
+                  strokeWidth={active ? 4 : 2}
+                  strokeLinecap="round"
+                  strokeDasharray={p.owned ? undefined : '8 7'}
                 />
-                <Vines
-                  state={state}
+                <VineRows
                   plot={p}
-                  winter={calendar(state.week).season === 'Winter'}
+                  season={date.season}
+                  grapeColor={grape?.color}
+                  harvested={harvested}
                 />
                 {(p.expansions ?? 0) > 0 && (
-                  <g transform="translate(83 -18)">
+                  <g transform="translate(72 -20)">
                     <rect
-                      x="-24"
-                      y="-10"
-                      width="48"
-                      height="18"
-                      rx="4"
+                      x="-27"
+                      y="-13"
+                      width="54"
+                      height="22"
+                      rx="8"
                       fill="#fcfaf0"
                       stroke="#b7b888"
                     />
                     <text
                       textAnchor="middle"
                       y="2"
-                      fontSize="8.5"
+                      fontSize="11"
                       fill="#515440"
                     >
                       {l.area} ha
@@ -297,7 +284,7 @@ export default function EstateMap({
                 {!p.owned && (
                   <g
                     transform="translate(0 -9)"
-                    stroke="#89916a"
+                    stroke="#626e47"
                     fill="none"
                     strokeWidth="2"
                   >
@@ -306,74 +293,64 @@ export default function EstateMap({
                   </g>
                 )}
                 {p.owned && !p.variety && (
-                  <g
-                    stroke="#9c916b"
-                    strokeWidth="2"
-                    transform="translate(0 -13)"
-                  >
+                  <g stroke="#78623e" strokeLinecap="round" strokeWidth="3">
                     <path d="M-7 0H7M0-7V7" />
                   </g>
                 )}
-                <g
-                  className="parcel-label"
-                  transform="translate(0 61)"
-                  filter="url(#label-shadow)"
-                >
+                <g className="parcel-label" textAnchor="middle">
                   <rect
-                    x="-85"
-                    y="-14"
-                    width="170"
-                    height="38"
-                    rx="7"
-                    fill={active ? '#754456' : '#fcfaf0'}
+                    x="-94"
+                    y="-20"
+                    width="188"
+                    height="50"
+                    rx="14"
+                    fill="#4e482b"
+                    opacity=".12"
+                  />
+                  <rect
+                    x="-94"
+                    y="-23"
+                    width="188"
+                    height="50"
+                    rx="14"
+                    fill={active ? 'var(--wine)' : 'var(--page)'}
                   />
                   <text
-                    y="2"
-                    textAnchor="middle"
-                    fill={active ? '#fff9ee' : '#515440'}
-                    fontSize="11.5"
+                    y="-2"
+                    fill={active ? 'var(--page)' : 'var(--ink)'}
+                    fontSize="16"
                     fontWeight="650"
                   >
                     {l.name}
                   </text>
                   <text
-                    y="15"
-                    textAnchor="middle"
-                    fill={active ? '#f3e0e5' : '#69705c'}
-                    fontSize="10"
+                    y="16"
+                    fill={active ? '#ffede8' : 'var(--muted)'}
+                    fontSize="13"
+                    textLength={detail.length > 26 ? 172 : undefined}
+                    lengthAdjust="spacingAndGlyphs"
                   >
-                    {p.owned
-                      ? p.variety
-                        ? `${getVariety(state, p.variety).name} · ${p.harvestedYear === calendar(state.week).year ? 'Harvested' : `${Math.round(p.growth)}% ripe`}`
-                        : 'Ready to plant'
-                      : `Available · $${l.cost.toLocaleString()}`}
+                    {detail}
                   </text>
+                  {ready && (
+                    <g className="harvest-flag" transform="translate(87 -20)">
+                      <title>Harvest ready</title>
+                      <circle
+                        r="15"
+                        fill="#f6cf78"
+                        stroke="var(--page)"
+                        strokeWidth="2"
+                      />
+                      <Grape
+                        x="-10"
+                        y="-10"
+                        size={20}
+                        color="#624119"
+                        strokeWidth={2.25}
+                      />
+                    </g>
+                  )}
                 </g>
-                {ready && (
-                  <g className="harvest-flag" transform="translate(0 -56)">
-                    <rect
-                      x="-45"
-                      y="-16"
-                      width="90"
-                      height="23"
-                      rx="11"
-                      fill="#fbefd0"
-                      stroke="#dece93"
-                    />
-                    <circle cx="-29" cy="-4.5" r="3" fill="#b0993f" />
-                    <text
-                      x="6"
-                      y="-1"
-                      textAnchor="middle"
-                      fontSize="9.5"
-                      fontWeight="600"
-                      fill="#8f7837"
-                    >
-                      Harvest ready
-                    </text>
-                    <path d="M-4 7 0 11 4 7" fill="#fbefd0" />
-                  </g>
-                )}
               </g>
             );
           })}
@@ -390,28 +367,28 @@ export default function EstateMap({
             }}
             className="winery-building"
           >
-            <RegionalBuilding region={estate.region} x={472} y={130} />
-            <g transform="translate(480 180)" filter="url(#label-shadow)">
+            <RegionalBuilding region={estate.region} x={475} y={129} />
+            <g className="winery-label">
               <rect
                 x="-54"
-                y="-14"
+                y="-16"
                 width="108"
-                height="25"
-                rx="6"
-                fill="#fcfaf0"
+                height="32"
+                rx="12"
+                fill="var(--page)"
               />
               <text
                 textAnchor="middle"
-                y="2"
-                fontSize="11"
-                fill="#5d604b"
+                y="5"
+                fontSize="14"
+                fill="var(--ink)"
                 fontWeight="600"
               >
-                The winery ↗
+                Winery ↗
               </text>
             </g>
           </g>
-          <RegionalBuilding region={estate.region} x={851} y={292} small />
+          <RegionalBuilding region={estate.region} x={895} y={302} small />
           <EstateTree
             season={date.season}
             kind={treeKind}
@@ -429,24 +406,39 @@ export default function EstateMap({
           <EstateTree
             season={date.season}
             kind={treeKind}
-            x={805}
-            y={275}
+            x={947}
+            y={299}
             scale={0.78}
           />
-          <g transform="translate(513 630)" aria-hidden="true">
-            <path d="M-80-22v32M80-22v32" stroke="#99815e" strokeWidth="5" />
-            <path d="M-85-25H85V-4H-85Z" fill="#7e7557" />
+          <g className="estate-gate" aria-hidden="true" pointerEvents="none">
+            <path d="M-105-22v40M105-22v40" stroke="#99815e" strokeWidth="5" />
+            <rect
+              x="-116"
+              y="-34"
+              width="232"
+              height="38"
+              rx="9"
+              fill="var(--forest)"
+              stroke="var(--gold)"
+              strokeWidth="2"
+            />
             <text
+              x="14"
               y="-11"
               textAnchor="middle"
-              fontSize="9"
+              fontSize="14"
+              fontWeight="550"
               fill="#fff7e2"
-              textLength={estate.name.length > 25 ? 150 : undefined}
+              textLength={estate.name.length > 19 ? 180 : undefined}
               lengthAdjust="spacingAndGlyphs"
             >
               {estate.name}
             </text>
-            <g transform="translate(-13 -58) scale(.4)">
+            <g transform="translate(-111 -31) scale(.48)">
+              <path
+                d="M7 6Q32 -2 57 6V35Q57 54 32 64Q7 54 7 35Z"
+                fill="var(--page)"
+              />
               <CrestDrawing
                 identity={state.houseIdentity ?? DEFAULT_HOUSE}
                 name={state.name}
@@ -459,7 +451,7 @@ export default function EstateMap({
             <g
               className="harvest-crates"
               aria-hidden="true"
-              transform="translate(587 275)"
+              transform="translate(648 287) scale(.85)"
             >
               {[0, 1, 2].map((i) => (
                 <g key={i} transform={`translate(${i * 21} ${(i % 2) * 13})`}>
@@ -479,16 +471,36 @@ export default function EstateMap({
               ))}
             </g>
           )}
-          <g transform="translate(565 365)">
-            <path d="M-12-12 17-29 40-15 11 2Z" fill="#e7dcbf" />
-            <path d="M-12-12V1L11 15V2Z" fill="#a98c69" />
-            <path d="M11 2 40-15V-2L11 15Z" fill="#c3a67c" />
-            <path d="M-7-9 9 0V-12L-7-21Z" fill="#83978b" />
-            <circle cx="-4" cy="6" r="5" fill="#59604d" />
-            <circle cx="31" cy="7" r="5" fill="#59604d" />
+          <g
+            transform="translate(107 343)"
+            pointerEvents="none"
+            aria-hidden="true"
+          >
+            <ellipse
+              cx="13"
+              cy="5"
+              rx="31"
+              ry="10"
+              fill="#6e532f"
+              opacity=".18"
+            />
+            <path d="M-15 -9L17 -27L41 -14L9 5Z" fill="#b88047" />
+            <path d="M-15 -9V2L9 15V5Z" fill="#b45f3e" />
+            <path d="M9 5L41 -14V-2L9 15Z" fill="#de8a51" />
+            <path d="M-10 -12L-7 -24L6 -31L26 -20V-5L11 4Z" fill="#fff2cd" />
+            <path
+              d="M-7 -21L10 -12V0L-9 -10ZM13 -12L23 -18V-7L13 -1Z"
+              fill="#557776"
+            />
+            <path d="M-12 -1L6 9" stroke="#f5dfa8" strokeWidth="3" />
+            <g fill="#edcf94" stroke="#4e5147" strokeWidth="4">
+              <circle cx="-9" cy="6" r="4" />
+              <circle cx="16" cy="11" r="4" />
+              <circle cx="35" cy="0" r="4" />
+            </g>
           </g>
           {state.upgrades.includes('tasting') && (
-            <g transform="translate(577 245)">
+            <g transform="translate(287 562)" pointerEvents="none">
               <ellipse rx="34" ry="19" fill="#d4c99f" />
               <path d="M0-35V0" stroke="#998567" strokeWidth="3" />
               <path d="M-31-30Q0-65 31-30L0-17Z" fill="#f5eee0" />

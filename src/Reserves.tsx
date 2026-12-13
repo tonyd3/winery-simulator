@@ -318,9 +318,8 @@ export default function Reserves({
     <div className="reserves-page">
       <div className="section-intro">
         <div>
-          <span className="eyebrow">THE RESERVE COLLECTION</span>
           <h2 ref={reserveHeading} tabIndex={-1}>
-            Keep a little. Create something new.
+            Reserve lots
           </h2>
           <p>
             Store finished wine, blend grapes and vintages, or bottle a single

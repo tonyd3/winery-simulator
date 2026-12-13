@@ -1,23 +1,29 @@
 # Terroir style guide
 
-Terroir should feel like a small wine estate's illustrated field notebook: warm paper, vineyard greens, claret ink, expressive serif headings, and precise working information. The land and wine give each screen its character; controls stay quiet and easy to use.
+Terroir pairs the bold landscapes of vintage wine posters with the practical layout of a vineyard ledger. Warm paper, green-black type, a deep green header and claret actions tie the game together. Let the landscape fill the opening screen. Once play begins, give the map, wine and working figures the most space.
 
 This is the current design reference for contributors and coding agents. It records the direction embodied in the app, including the distinct regional landscapes. Follow it for future changes unless the user requests a new direction. Update this file alongside changes that establish a lasting convention.
 
 ## Start from the existing screen
 
-Each screen has one main job and a clear next action. Keep the current content hierarchy when extending a flow:
+Each screen has one main job and a clear next action. Keep the following layout when extending a flow.
 
 | Surface                  | Composition to preserve                                                                                                       | Implementation reference                                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| New estate               | Region choices beside a large illustrated preview, with regional details below it and the estate name/start action at the end | [Regions.tsx](../src/Regions.tsx), [expansion.css](../src/expansion.css)                                                    |
-| Estate                   | Landscape as the main workspace, with parcel selection opening its inspector; resources and seasons provide context           | [EstateMap.tsx](../src/EstateMap.tsx), [App.tsx](../src/App.tsx), [styles.css](../src/styles.css)                           |
+| New estate               | Paper form with regional thumbnails, name and start action beside a full-height illustrated poster | [Regions.tsx](../src/Regions.tsx), [expansion.css](../src/expansion.css)                                                    |
+| Estate                   | Bulk actions above the map, parcel inspector alongside it and the parcel ledger below           | [EstateMap.tsx](../src/EstateMap.tsx), [App.tsx](../src/App.tsx), [styles.css](../src/styles.css)                           |
 | Cellar and reserves      | Illustrated selectable vessels and a tank ledger; reserve rows and a blending or bottling workbench                                        | [Reserves.tsx](../src/Reserves.tsx), [BlendAnalysis.tsx](../src/BlendAnalysis.tsx), [winemaking.css](../src/winemaking.css) |
 | Wine presentation        | Illustrated bottle, readable label, provenance, and a restrained score reveal                                                 | [WinePresentation.tsx](../src/WinePresentation.tsx)                                                                         |
 | Research                 | Compact study ledger, optional outcome planning, and a filterable grape library                                               | [Research.tsx](../src/Research.tsx), [research.css](../src/research.css)                                                    |
 | Dialogs and empty states | A focused title, short explanation, and useful action using the shared primitives                                             | [components.tsx](../src/components.tsx)                                                                                     |
 
 Use spacing, alignment, typography, and thin dividers to group information. Tinted panels belong around a meaningful interaction, such as the blend bench or parcel inspector. Repeated records should usually be rows. Avoid adding a mosaic of independent cards, decorative hero sections to working screens, or extra badges that repeat information.
+
+### Navigation and page titles
+
+The forest-green header in [App.tsx](../src/App.tsx) holds the [vineyard mark](../public/favicon.svg), six destinations, Guide and Save & settings. Show the active destination in gold with an underline. Above 920px the header stays at the top as the page scrolls. At 920px and below move the six destinations into a fixed bottom bar with visible text and icons. Keep the last row, keyboard focus and transient notices clear of the bar.
+
+Place the crest, name and resources together on a light strip below the header. Use one page heading with a small illustration from [DepartmentArt.tsx](../src/DepartmentArt.tsx). Keep weather, season and the twelve-week clock near the time controls. Use `.department-tabs` in [styles.css](../src/styles.css) for navigation within a department. The claret underline follows the current page. Keep the tab labels visible when they wrap.
 
 ### Journal and estate guidance
 
@@ -32,6 +38,8 @@ Show occupied tank groups before empty tanks, keeping each batch together. Order
 [CellarFloor.tsx](../src/CellarFloor.tsx) presents those groups in an illustrated room, with steel or wood vessels reflecting the actual cellar plan. Keep volume, stage and estimated quality out of 100 visible, and open the existing batch controls in a shared modal when selected. Use the inspector's batch-quality calculation and explain that the estimate reflects time matured so far; do not imply an unselected future maturation plan. Include the score in the vessel's accessible name and the **Tank ledger**. Empty tanks have no score. Show eight groups per page on the illustrated floor. The Tank ledger shows every occupied group and empty tank in one continuous table, without pagination. A grouped batch depicts up to three vessels while its caption and inspector retain every reserved tank. Cases carry the house mark. On mobile, keep two vessel groups per row and scroll the ledger within its own region.
 
 ### Wine collection and house mark
+
+In Collection, frame bottles in a paper arch. At 1024px and wider, let a lone result span the full row with the bottle, identity and selling controls side by side. Keep Ledger compact even with a single result.
 
 Before the first 98+ point bottling, show one short Collector pricing hint above Current wines and beside the detail price range. Price inputs, steppers, sliders and suggestions share the current ceiling: $1,000 before that milestone, $10,000 afterward. Remove the hint once unlocked. Celebrate the first qualifying release once in [WinePresentation.tsx](../src/WinePresentation.tsx), with a readable status message after its score is revealed; reduced motion shows it immediately. Do not add repeated lock badges to every bottle.
 
@@ -79,13 +87,15 @@ Land & estates quotes the current district price consistently across every estat
 
 ### Estate framing
 
-Keep estate-wide **Tend all** and **Harvest all ready** controls above the map with their total price, eligible parcel count and disabled reason. A compact parcel ledger shows labeled ripeness and vine-health percentages beside thin bars, followed by estimated grape quality out of 100 using the same current-conditions calculation as the parcel forecast. Harvested and dormant states use words instead of a misleading zero percent or quality estimate. Selecting a row opens that parcel, including across districts. Scope the controls visibly to the current estate. On narrow screens, place the parcel name above its two meters and the quality score below them; let action buttons wrap at a 44px minimum height. See [EstateFieldwork.tsx](../src/EstateFieldwork.tsx) and [fieldwork.css](../src/fieldwork.css). These are crop measurements, not achievement progress.
+Keep estate-wide **Tend all** and **Harvest all ready** controls above the map with their total price, eligible parcel count and disabled reason. Show the estate selector and district tabs once players have a choice. The **Parcel ledger** below the map shows labeled ripeness and vine-health percentages beside thin bars, followed by estimated grape quality out of 100 using the same current-conditions calculation as the parcel forecast. Harvested and dormant states use words instead of a misleading zero percent or quality estimate. Selecting a row opens that parcel and focuses its inspector, including across districts. Scope the controls visibly to the current estate. On narrow screens, place the parcel name above its two meters and the quality score below them; let action buttons wrap at a 44px minimum height. See [EstateFieldwork.tsx](../src/EstateFieldwork.tsx) and [fieldwork.css](../src/fieldwork.css). These are crop measurements, not achievement progress.
 
 Place **Harvest grapes** and **Tend the vines** directly below the selected parcel's name and area, before grape details and forecasts. Keep the pair in one sticky action group with visible prices, readiness guidance, and at least 44px-high buttons. On desktop it stays within the scrolling inspector; on mobile it stays at the top while the player reads the parcel. Preserve disabled and completion states. See `PlotInspector` in [Panels.tsx](../src/Panels.tsx) and `.parcel-actions` in [styles.css](../src/styles.css).
 
 Growing parcels show a compact grape-quality forecast after vine health, using fine dividers, one display score, and the expected kilograms. Keep owned upgrade contributions in a native disclosure with visible health/ripeness requirements or suspension status. Label the score as an estimate at current conditions, hide it for resting and dormant parcels, and link the quality action to Build. See [HarvestForecast.tsx](../src/HarvestForecast.tsx) and [harvest.css](../src/harvest.css).
 
-The desktop estate workspace has a viewport-based height that stays fixed while switching parcels. Long parcel details scroll inside the inspector; its children must not shrink to fit. Plot selection updates the highlight and details while preserving the map framing and manual zoom. At 620px and below, the map and inspector stack: the map keeps its 350px height and the details use normal page scrolling. See `.estate-workspace` and `.plot-inspector` in `styles.css`.
+The desktop estate workspace keeps a fixed height while switching parcels. Long details scroll inside the inspector. Selecting a parcel preserves the map framing and manual zoom. At 780px and below, stack the inspector under a 316–436px map and let the page scroll normally. Match this breakpoint in `selectParcel` in [App.tsx](../src/App.tsx) so keyboard and touch selection bring the inspector into view.
+
+At map widths up to 750px, use larger, single-line names and leave the detailed numbers in the inspector. Keep all six parcel names visible through the zoom range. At normal scale, leave space between the estate gate and touch controls. The gate fades when zooming in. See `.estate-scene` and `.estate-workspace` in [styles.css](../src/styles.css).
 
 ### Research decisions
 
@@ -101,19 +111,23 @@ The outcome planner and five-item **Study next** shortlist use compact disclosur
 
 ## Color and surfaces
 
-The shared token definitions live in `:root` in [styles.css](../src/styles.css). Use these CSS variables for new interface styling. Keep the definitions there rather than maintaining a second palette in JSON or another stylesheet.
+The `:root` block in [styles.css](../src/styles.css) is the source of truth. Pick a token by role. Reserve scene-specific colors for artwork.
 
-| Token     | Current value                | Role                                                               |
-| --------- | ---------------------------- | ------------------------------------------------------------------ |
-| `--paper` | `#f8f7f2`                    | Main warm paper background                                         |
-| `--ink`   | `#3d4639`                    | Primary text and strong labels                                     |
-| `--muted` | `#68705f`                    | Readable secondary text and quieter controls |
-| `--wine`  | `#784759`                    | Primary actions, active controls, and links                        |
-| `--line`  | `#e5e5da`                    | Fine dividers and structural borders                               |
-| `--green` | `#768764`                    | Vineyard and growth accents                                        |
-| `--serif` | `'Fraunces', Georgia, serif` | Display typography                                                 |
+| Token | Value | Role |
+| --- | --- | --- |
+| `--paper` | `#f8f4e9` | Paper behind the main layout |
+| `--page` | `#fffcf4` | Forms, workspaces and dialogs |
+| `--parchment` | `#f0eadb` | Secondary surfaces and bottle arches |
+| `--ink` | `#20392f` | Main text and headings |
+| `--muted` | `#59665c` | Supporting text |
+| `--forest` | `#193a31` | Header, regional guide and active time control |
+| `--wine`, `--wine-hover` | `#872f46`, `#6d2138` | Primary action, links, selection and hover |
+| `--blush` | `#f5e7e4` | Selected rows and region choices |
+| `--green`, `--tint` | `#527554`, `#e9ecdd` | Vine health, growth and informational panels |
+| `--gold`, `--ochre` | `#eac583`, `#9a6829` | Gold on forest, ochre on paper |
+| `--line`, `--rule` | `#ddd7c7`, `#c5beaa` | Fine dividers and stronger control borders |
 
-Existing secondary surfaces include `#fbfaf5` for the parcel inspector, `#f1eee5` for the blend bench, and `#fcfbf5` for dialogs. These are component values, not additional shared tokens. Match the relevant component; promote a value to a named token when it gains a reusable role. Do not add another nearly identical hex value for each new screen.
+The subtle print texture in [grain.svg](../public/grain.svg) belongs on broad paper surfaces and the illustrated poster. Keep the text and data layers crisp.
 
 Use the wine accent consistently across regions. The artwork can shift from cool blue-green to ochre and terracotta while the surrounding controls retain their identity. Grape colors, gold harvest/score details, and error colors communicate their own meaning and need not use the action accent.
 
@@ -121,22 +135,22 @@ Keep text darker than decorative accents. Some existing metadata is small or pal
 
 ## Typography and copy
 
-Use only the two existing font families:
+Fontsource bundles both variable fonts locally. [styles.css](../src/styles.css) imports the typefaces and defines both font stacks.
 
 - **Fraunces**, through `var(--serif)`, for the wordmark, page and section headings, estate/wine names, and selected prominent figures. Prefer weights 400–500 and the existing gentle negative tracking for large headings.
-- **DM Sans**, inherited from the root, for body text, buttons, forms, navigation, labels, and working data. Prefer weights 400–500, with stronger weights for emphasis.
+- **DM Sans**, inherited from the root through `var(--sans)`, for body text, buttons, forms, navigation, labels, and working data. Prefer weights 400–500, with stronger weights for emphasis.
 
-The root text size is currently 14px. Existing section headings are commonly 23–34px; the region setup heading scales from 40–66px. These are reference ranges, not a demand to resize every screen. Reserve the largest type for onboarding and major page titles. Keep body copy comfortably readable, usually with 1.5–1.8 line height, and increase compact text where the screen needs it.
+The root text size is currently 14px. Section headings are commonly 23–34px. The setup heading scales from 34–64px and uses italic Fraunces in claret for “estate”. Reserve the largest type for onboarding and major page titles. Keep body copy comfortably readable, usually with 1.5–1.8 line height, and increase compact text where the screen needs it.
 
 Use the existing `.eyebrow` treatment for short uppercase context labels. Do not set instructions or whole paragraphs in spaced capitals. Align comparable quantities and use tabular numerals where changing numbers would otherwise shift the layout. Keep units beside values.
 
-Write with the calm, practical voice of a winemaker explaining the next step. A heading such as “Every wine starts somewhere.” can establish atmosphere on setup; working controls should say what happens: “Harvest grapes,” “Move to reserves,” or “Bottle this reserve.” Show relevant cost or consequence beside the action. Keep instructions short, preserve regional names and accents, and distinguish estimates from recorded results. Do not expose implementation terminology or invent progress, scores, or functionality for visual effect.
+Write with the calm, practical voice of a winemaker explaining the next step. Use a short invitation such as “Create your estate” on setup. Name actions directly with labels like “Harvest grapes”, “Move to reserves” and “Bottle this reserve”. Show relevant cost or consequence beside the action. Keep instructions short, preserve regional names and accents, and distinguish estimates from recorded results. Do not expose implementation terminology or invent progress, scores, or functionality for visual effect.
 
 ## Spacing, borders, and controls
 
 Match the surrounding screen's rhythm. Common existing values are 6–10px within a compact control, 12–18px between closely related items, 24–34px for section padding, and larger gaps between primary columns. These are useful starting points, not a new spacing-token system.
 
-Use mostly square or gently rounded shapes. Buttons currently use a 5px radius, inputs 6px, and the blend bench 4px. Dialogs and the brand mark have softer corners. Reserve pills and circles for small counts, swatches, seals, or other existing treatments. Use one-pixel borders and restrained shadows for overlays; ordinary rows do not need elevation.
+Use `var(--radius)` (11px) for buttons and fields, and `var(--workspace-radius)` (16px) around workspaces, regional choices and dialogs. Keep the seam between adjoining sections straight. Reserve arches for the brand mark, cellar windows, journal landscapes and bottle displays. Use circles for counts, swatches and seals. Keep fine dividers between ledger rows and reserve shadows for overlays.
 
 Reuse the existing primitives and classes:
 
@@ -153,6 +167,8 @@ Place costs, availability, and disabled-state explanations close to the relevant
 Artwork is original SVG kept in the repository. Use broad flat silhouettes, layered terrain, limited earthy palettes, and a small amount of shadow or highlight. Details should remain legible at the displayed size. Vine rows, field boundaries, trees, paths, roofs, and bottle labels carry the visual story.
 
 The estate uses an isometric map; regional previews use landscape postcards; wine presentation uses a front-facing bottle. Preserve the perspective of the surface being edited. Reuse small drawing primitives where helpful without forcing distinct scenes into one template. Avoid substituting stock photography, emoji scenery, photorealistic renders, or an external image service for these illustrations as part of routine work.
+
+Draw flowing contours for hills, lanes, riverbanks and foliage. Keep the isometric fields recognizable with soft corners, continuous rows of vines and sparse highlights. The gold grape on a parcel label signals harvest readiness. Retain the same information in the parcel's accessible name and inspector.
 
 ### Bottle identity
 
@@ -177,7 +193,7 @@ The studio in [BottleDesigner.tsx](../src/BottleDesigner.tsx) uses label-art thu
 
 These are stylized regional cues, not exact site reconstructions. When adding a region, define its terrain, vineyard arrangement, architecture, vegetation, and palette before drawing it. Keep region descriptions and visible scenery consistent.
 
-The postcards use a `640 × 400` viewBox and an `8 / 5` aspect ratio. Fill the preview frame; retain `preserveAspectRatio="xMidYMid slice"` unless a deliberate framing change calls for another approach. Check that responsive cropping preserves the landmarks and the country label stays readable. Do not restore fixed-color bars around the artwork. Give meaningful SVGs descriptive accessible names and use unique IDs, such as React `useId`, for reusable clipping paths.
+Each scene uses a `640 × 400` viewBox with `preserveAspectRatio="xMidYMid slice"`. Reuse the landscape at different sizes for round region selectors, the journal, holdings and cellar windows. The setup poster adds foreground vines, an inset gold rule and a transition into the forest-green regional guide. Keep the region name, next and previous buttons, climate, soils, starting vines and regional favorites together beneath the scene. Check that responsive cropping preserves the landmarks and the country label stays readable. Do not restore fixed-color bars around the artwork. Give meaningful SVGs descriptive accessible names and use unique IDs, such as React `useId`, for reusable clipping paths.
 
 ## Batch technique choices
 
@@ -193,11 +209,11 @@ The shared [TastingNotes.tsx](../src/TastingNotes.tsx) keeps aromas above fine-d
 
 ## Motion and responsive behavior
 
-Use short motion to explain a change: a selected row changes emphasis, a region scene enters, an inspector appears, or a score is revealed. Ordinary controls currently transition in roughly 160–200ms, region art in 400ms, and the special bottle arrival in 750ms. Match those relationships instead of applying the longest animation everywhere. Avoid scroll theatrics or continuous decorative motion on working screens.
+Use short motion to explain a change: a selected row changes emphasis, a region scene enters, an inspector appears, or a score is revealed. Ordinary controls currently transition in roughly 160–200ms, region art in 480ms, and the special bottle arrival in 750ms. Match those relationships instead of applying the longest animation everywhere. Avoid scroll theatrics or continuous decorative motion on working screens.
 
 Respect `prefers-reduced-motion`. CSS already disables animation and transitions globally for that preference; JavaScript-driven reveals must also make their result available without waiting for an animation.
 
-Adapt to available space instead of scaling down the entire interface. Reuse the relevant stylesheet's breakpoints: setup changes at 1000, 780, and 620px; the reserve workspace stacks at 950px and has narrower adjustments at 600px. Other estate-shell breakpoints are defined in `styles.css`; there is no single universal breakpoint set to impose on every component.
+At 920px and below, or at aspect ratios of 11:10 and narrower, stack the region chooser, illustrated guide and estate form in that order. The stacked scene uses a 1.8 aspect ratio. At 540px and below, arrange regional facts vertically. The reserve workspace stacks at 950px and has narrower adjustments at 600px. Other estate breakpoints live in [styles.css](../src/styles.css).
 
 Keep the task sequence and important actions available when columns stack. Let long estate and wine names wrap, keep quantities and units readable, and prevent controls from overflowing. The current body has a 360px minimum width; check changes at that narrow width when affected. The palette and illustration language should remain consistent across screen sizes.
 

@@ -21,12 +21,12 @@ import {
   Play,
   RotateCcw,
   Save,
-  Settings2,
   Sparkles,
   X,
 } from 'lucide-react';
+import { DepartmentArt } from './DepartmentArt';
 import EstateMap from './EstateMap';
-import { EstateFieldwork } from './EstateFieldwork';
+import { EstateFieldwork, FieldworkActions } from './EstateFieldwork';
 import RegionSetup from './Regions';
 import Research from './Research';
 import type { ResearchTab } from './Research';
@@ -62,15 +62,24 @@ import type { Action, GameState, Wine } from './game';
 const NAV: {
   id: View;
   name: string;
-  icon: 'map' | 'barrel' | 'shop' | 'sprout' | 'book' | 'flask';
+  icon: 'grape' | 'barrel' | 'shop' | 'build' | 'book' | 'flask';
 }[] = [
-  { id: 'estate', name: 'Estate', icon: 'map' },
+  { id: 'estate', name: 'Estate', icon: 'grape' },
   { id: 'cellar', name: 'Cellar', icon: 'barrel' },
   { id: 'market', name: 'Wine shop', icon: 'shop' },
-  { id: 'improvements', name: 'Build', icon: 'sprout' },
+  { id: 'improvements', name: 'Build', icon: 'build' },
   { id: 'research', name: 'Research', icon: 'flask' },
   { id: 'journal', name: 'Journal', icon: 'book' },
 ];
+const PAGE_TITLES: Record<View, string> = {
+  estate: 'Vineyard',
+  cellar: 'Wine cellar',
+  market: 'Wine shop',
+  improvements: 'Build & expand',
+  research: 'Research',
+  journal: 'Estate journal',
+};
+
 function loadInitial() {
   let raw: string | null = null;
   try {
@@ -266,18 +275,22 @@ export default function App() {
     setModal(null);
     setPendingImport(null);
   }, []);
-  const selectParcel = (id: number) => {
+  const selectParcel = (id: number, fromLedger = false) => {
     setSelected(id);
-    if (window.matchMedia('(max-width: 620px)').matches)
-      requestAnimationFrame(() =>
-        document.getElementById('parcel-inspector')?.scrollIntoView({
+    const stacked = window.matchMedia('(max-width: 780px)').matches;
+    if (stacked || fromLedger) {
+      requestAnimationFrame(() => {
+        const inspector = document.getElementById('parcel-inspector');
+        inspector?.focus({ preventScroll: true });
+        inspector?.scrollIntoView({
           behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
             .matches
             ? 'instant'
             : 'smooth',
-          block: 'start',
-        }),
-      );
+          block: stacked ? 'start' : 'nearest',
+        });
+      });
+    }
   };
   const navigate = useCallback((next: View, study?: ResearchId) => {
     setResearchFocus(study);
@@ -491,114 +504,47 @@ export default function App() {
     );
   return (
     <div className="app-shell">
-      <aside className="sidebar" inert={modal !== null || reveal !== null}>
-        <a
-          className="brand-mark"
-          href="#estate"
-          aria-label="Terroir estate"
-          onClick={(e) => {
-            e.preventDefault();
-            setView('estate');
-          }}
-        >
-          <Icon name="grape" size={31} />
-        </a>
-        <div className="sidebar-rule" />
-        <nav aria-label="Main navigation">
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-button ${view === item.id ? 'active' : ''}`}
-              onClick={() => navigate(item.id)}
-              aria-current={view === item.id ? 'page' : undefined}
-            >
-              <span className="nav-icon">
-                <Icon name={item.icon} size={23} />
-                {item.id === 'cellar' && state.grapes.length > 0 && <i />}
-              </span>
-              <span>{item.name}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <button
-            className="nav-button"
-            onClick={() => {
-              setSpeed(0);
-              setModal('help');
+      <header className="masthead" inert={modal !== null || reveal !== null}>
+        <div className="masthead-inner">
+          <a
+            className="brand-mark"
+            href="#estate"
+            aria-label="Terroir estate"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('estate');
             }}
           >
-            <Icon name="help" size={23} />
-            <span>Guide</span>
-          </button>
-          <button
-            className="nav-button"
-            onClick={settings}
-            aria-label="Save and settings"
-          >
-            <Settings2 size={21} strokeWidth={1.7} />
-          </button>
-          <span className="version">v0.7</span>
-        </div>
-      </aside>
-      <div className="app-body" inert={modal !== null || reveal !== null}>
-        <header className="topbar">
-          <div className="wordmark">
-            terroir<span>WINERY TYCOON</span>
-          </div>
-          <div className="topbar-rule" />
-          <div className="estate-name">
-            {rename ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (dispatch({ type: 'rename', name: estateName }))
-                    setRename(false);
-                }}
-              >
-                <input
-                  aria-label="Estate name"
-                  maxLength={32}
-                  value={estateName}
-                  onChange={(e) => setEstateName(e.target.value)}
-                  autoFocus
-                />
-                <button className="icon-button" aria-label="Save estate name">
-                  <Check size={16} />
-                </button>
-              </form>
-            ) : (
+            <img src="/favicon.svg" alt="" /> Terroir
+          </a>
+          <nav aria-label="Main navigation">
+            {NAV.map((item) => (
               <button
-                onClick={() => {
-                  setEstateName(state.name);
-                  setRename(true);
-                }}
-                title="Rename estate"
+                key={item.id}
+                className={`nav-button ${view === item.id ? 'active' : ''}`}
+                onClick={() => navigate(item.id)}
+                aria-current={view === item.id ? 'page' : undefined}
               >
-                {state.name}
-                <Pencil size={12} />
+                <span className="nav-icon">
+                  <Icon name={item.icon} size={19} />
+                  {item.id === 'cellar' && state.grapes.length > 0 && <i />}
+                </span>
+                <span>{item.name}</span>
               </button>
-            )}
-            <span>
-              {REGIONS[state.region].name} · {REGIONS[state.region].country}
-            </span>
-          </div>
-          <button
-            className="house-identity-trigger"
-            ref={identityTrigger}
-            aria-label="Design your house identity"
-            onClick={() => {
-              modalTrigger.current = identityTrigger.current;
-              setSpeed(0);
-              setModal('identity');
-            }}
-          >
-            <HouseCrest
-              identity={state.houseIdentity ?? undefined}
-              name={state.name}
-            />
-          </button>
+            ))}
+          </nav>
           <div className="topbar-actions">
+            <button
+              className="guide-button"
+              aria-label="Guide"
+              onClick={() => {
+                setSpeed(0);
+                setModal('help');
+              }}
+            >
+              <Icon name="help" size={18} />
+              <span>Guide</span>
+            </button>
             <span className={`save-status ${!saved ? 'warning-text' : ''}`}>
               <span className="tiny-dot" />
               {saved ? 'Saved locally' : 'Save needed'}
@@ -613,7 +559,9 @@ export default function App() {
               <ChevronDown size={13} />
             </button>
           </div>
-        </header>
+        </div>
+      </header>
+      <div className="app-body" inert={modal !== null || reveal !== null}>
         {notice && (
           <div className="notice" role="alert">
             <Icon name="help" size={17} />
@@ -631,95 +579,124 @@ export default function App() {
           </div>
         )}
         <div className="resource-bar">
-          <div className="resource">
-            <span className="resource-icon">
-              <Icon name="wallet" size={20} />
-            </span>
-            <div>
-              <small>ESTATE FUNDS</small>
-              <strong data-testid="cash">{money(state.cash)}</strong>
-            </div>
-            <span className="resource-secondary">
-              −{money(upkeep(state))} / week
-            </span>
-          </div>
-          <PrestigeResource
-            value={state.reputation}
-            onOpen={(trigger) => {
-              modalTrigger.current = trigger;
-              setSpeed(0);
-              setModal('prestige');
-            }}
-          />
-          <div className="resource">
-            <span className="resource-icon">
-              <Icon name="barrel" size={20} />
-            </span>
-            <div>
-              <small>IN THE CELLAR</small>
-              <strong>
-                {liters(
-                  state.batches.reduce((n, b) => n + b.liters * 1000, 0) +
-                    state.reserves.reduce(
-                      (n, r) => n + volume(r.components),
-                      0,
-                    ),
+          <div className="resource-inner">
+            <div className="estate-id">
+              <button
+                className="house-identity-trigger"
+                ref={identityTrigger}
+                aria-label="Design your house identity"
+                onClick={() => {
+                  modalTrigger.current = identityTrigger.current;
+                  setSpeed(0);
+                  setModal('identity');
+                }}
+              >
+                <HouseCrest
+                  identity={state.houseIdentity ?? undefined}
+                  name={state.name}
+                />
+              </button>
+              <div className="estate-name">
+                {rename ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (dispatch({ type: 'rename', name: estateName }))
+                        setRename(false);
+                    }}
+                  >
+                    <input
+                      aria-label="Estate name"
+                      maxLength={32}
+                      value={estateName}
+                      onChange={(e) => setEstateName(e.target.value)}
+                      autoFocus
+                    />
+                    <button
+                      className="icon-button"
+                      aria-label="Save estate name"
+                    >
+                      <Check size={16} />
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setEstateName(state.name);
+                      setRename(true);
+                    }}
+                    title="Rename estate"
+                  >
+                    {state.name}
+                    <Pencil size={12} />
+                  </button>
                 )}
-                <span> L</span>
-              </strong>
+                <span>
+                  {REGIONS[state.region].name} · {REGIONS[state.region].country}
+                </span>
+              </div>
             </div>
-            <span className="resource-secondary">
-              {tankCount(state) - occupiedTankCount(state)} free tanks
-            </span>
-          </div>
-          <div className="resource">
-            <span className="resource-icon">
-              <Icon name="glass" size={20} />
-            </span>
-            <div>
-              <small>BOTTLED WINE</small>
-              <strong>
-                {bottled}
-                <span> bottles</span>
-              </strong>
+            <div className="resource">
+              <span className="resource-icon">
+                <Icon name="wallet" size={20} />
+              </span>
+              <div>
+                <small>Funds</small>
+                <strong data-testid="cash">{money(state.cash)}</strong>
+              </div>
+              <span className="resource-secondary">
+                −{money(upkeep(state))}/wk
+              </span>
+            </div>
+            <PrestigeResource
+              value={state.reputation}
+              onOpen={(trigger) => {
+                modalTrigger.current = trigger;
+                setSpeed(0);
+                setModal('prestige');
+              }}
+            />
+            <div className="resource">
+              <span className="resource-icon">
+                <Icon name="barrel" size={20} />
+              </span>
+              <div>
+                <small>Cellar</small>
+                <strong>
+                  {liters(
+                    state.batches.reduce((n, b) => n + b.liters * 1000, 0) +
+                      state.reserves.reduce(
+                        (n, r) => n + volume(r.components),
+                        0,
+                      ),
+                  )}
+                  <span> L</span>
+                </strong>
+              </div>
+              <span className="resource-secondary">
+                {tankCount(state) - occupiedTankCount(state)} free tanks
+              </span>
+            </div>
+            <div className="resource">
+              <span className="resource-icon">
+                <Icon name="glass" size={20} />
+              </span>
+              <div>
+                <small>Bottled</small>
+                <strong>
+                  {bottled}
+                  <span> bottles</span>
+                </strong>
+              </div>
             </div>
           </div>
         </div>
         <main className={view === 'research' ? 'research-main' : undefined}>
           <div className="page-title-row">
-            <div>
-              <div className="breadcrumb">
-                YOUR WINEMAKING JOURNEY <ChevronRight size={12} /> YEAR{' '}
-                {date.year}
-              </div>
-              <h1>
-                {view === 'estate'
-                  ? 'Life on the vineyard'
-                  : view === 'cellar'
-                    ? 'The wine cellar'
-                    : view === 'market'
-                      ? 'Your wine shop'
-                      : view === 'improvements'
-                        ? 'Grow your estate'
-                        : view === 'research'
-                          ? 'Research & discovery'
-                          : 'The estate journal'}
-                <span className="heading-dot">.</span>
-              </h1>
-              <p>
-                {view === 'estate'
-                  ? 'Tend your vines. Follow the seasons. Make something worth waiting for.'
-                  : view === 'cellar'
-                    ? 'Follow each harvest from fermentation to its next release.'
-                    : view === 'market'
-                      ? 'Every bottle has a story. This one is yours.'
-                      : view === 'improvements'
-                        ? 'Thoughtful additions for the vintages ahead.'
-                        : view === 'research'
-                          ? 'Study new grapes. Master your craft. Shape the estate’s future.'
-                          : 'Your vintages, memories, and estate accounts.'}
-              </p>
-            </div>
+            <h1>
+              <DepartmentArt view={view} />
+              {PAGE_TITLES[view]}
+            </h1>
             <div className="season-weather">
               <div className="weather-icon">
                 <Icon
@@ -744,25 +721,21 @@ export default function App() {
                 </p>
               </div>
             </div>
-          </div>
-          <div className="season-toolbar">
-            <div className="season-tabs">
-              {['Spring', 'Summer', 'Autumn', 'Winter'].map((s, i) => (
-                <span className={s === date.season ? 'current' : ''} key={s}>
-                  <Icon
-                    name={(['sprout', 'sun', 'leaf', 'snow'] as const)[i]}
-                    size={14}
-                  />
-                  {s}
-                  {s === date.season && <i />}
-                </span>
-              ))}
-            </div>
+
             <div className="time-controls">
-              <span className="week-label">
-                Week <b data-testid="week">{date.week}</b>
-                <span> / 12</span>
-              </span>
+              <div className="week-label">
+                <span>
+                  Week <b data-testid="week">{date.week}</b> / 12
+                </span>
+                <span className="season-track" aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <i
+                      key={i}
+                      className={i < date.week ? 'elapsed' : undefined}
+                    />
+                  ))}
+                </span>
+              </div>
               <div className="speed-controls">
                 <button
                   className={speed === 0 ? 'selected' : ''}
@@ -839,13 +812,9 @@ export default function App() {
                     setBuildLand(true);
                     navigate('improvements');
                   }}
-                />
-                <EstateFieldwork
-                  state={state}
-                  dispatch={dispatch}
-                  selected={selected}
-                  onSelect={selectParcel}
-                />
+                >
+                  <FieldworkActions state={state} dispatch={dispatch} />
+                </EstateToolbar>
                 <div className="estate-workspace">
                   <EstateMap
                     key={`${state.activeEstate}-${Math.floor((selected - 1) / 6)}`}
@@ -867,6 +836,11 @@ export default function App() {
                     navigate={navigate}
                   />
                 </div>
+                <EstateFieldwork
+                  state={state}
+                  selected={selected}
+                  onSelect={(id) => selectParcel(id, true)}
+                />
                 <div className="estate-bottom">
                   <div className="advisor">
                     <div className="advisor-avatar">
@@ -1004,7 +978,7 @@ export default function App() {
         />
       )}
       {modal === 'identity' && (
-        <Modal title="A mark of your own." onClose={closeModal}>
+        <Modal title="House identity" onClose={closeModal}>
           <IdentityEditor
             state={state}
             dispatch={dispatch}
@@ -1013,7 +987,7 @@ export default function App() {
         </Modal>
       )}
       {modal === 'settings' && (
-        <Modal title="Make yourself at home." onClose={closeModal}>
+        <Modal title="Save & settings" onClose={closeModal}>
           <p className="modal-intro">
             All your estates, safely kept. Progress saves after every action in
             this browser.

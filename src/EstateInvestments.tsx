@@ -65,8 +65,7 @@ export function Investments({
     <div className="operations-page investments-page">
       <div className="section-intro">
         <div>
-          <span className="eyebrow">THE BUSINESS OF WINE</span>
-          <h2>Investments & running costs.</h2>
+          <h2>Investments & running costs</h2>
           <p>
             Build for the estate you can sustain. Every facility and team
             carries a weekly bill.

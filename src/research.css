@@ -48,8 +48,8 @@
   line-height: 1.6;
 }
 .study-list {
-  background: #eaece0;
-  border-left: 3px solid #979e7b;
+  background: var(--tint);
+  border-left: 3px solid var(--muted);
 }
 .study-list .current-study {
   margin: 0;
@@ -125,7 +125,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 16px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .study-prerequisites button {
   min-height: 30px;
@@ -274,12 +274,12 @@
 }
 .research-page .library-availability .study-purchase span {
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink);
 }
 .research-page .library-grape small,
 .research-page .library-grape p {
-  color: #616957;
+  color: var(--muted);
   font-size: 11px;
 }
 @media (max-width: 900px) {
@@ -297,48 +297,31 @@
 }
 
 /* Research is a working notebook: keep decisions close to the calendar. */
-.research-main .page-title-row {
-  margin-bottom: 14px;
-}
-.research-main .breadcrumb {
-  display: none;
-}
-.research-main .page-title-row > div > p {
-  margin-top: 6px;
-}
 .research-main .research-page {
-  padding-top: 12px;
+  padding: 0 24px;
+  background: var(--page);
+  border-radius: var(--workspace-radius);
 }
 .research-summary {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 18px;
-  padding-bottom: 8px;
-  font-size: 12px;
+  padding: 14px 20px;
+  margin-inline: -24px;
+  background: var(--tint);
+  border-radius: var(--workspace-radius) var(--workspace-radius) 0 0;
+  font-size: 13px;
 }
 .research-summary > strong,
 .research-summary > svg {
   color: var(--wine);
 }
 .research-summary > span {
-  color: #616957;
+  color: var(--muted);
 }
 .research-summary > span:last-child {
   margin-left: auto;
-}
-.research-page .research-tabs {
-  margin: 0;
-  gap: 26px;
-}
-.research-page .research-tabs button {
-  padding: 12px 0;
-  min-height: 40px;
-  color: var(--ink);
-}
-.research-tabs button.active {
-  border-bottom-color: var(--wine);
-  color: var(--wine);
 }
 .research-page .current-research {
   margin: 12px 0;
@@ -352,7 +335,7 @@
   font-size: 12px;
 }
 .study-help {
-  font-size: 11px;
+  font-size: 12px;
 }
 .study-help > summary {
   cursor: pointer;
@@ -389,7 +372,7 @@
 .research-branches small {
   display: inline;
   margin-left: 7px;
-  font-size: 10px;
+  font-size: 11px;
 }
 .research-tools {
   padding: 10px 0;
@@ -407,7 +390,7 @@
   justify-content: space-between;
   gap: 15px;
   padding: 8px 0;
-  color: #616957;
+  color: var(--muted);
   font-size: 12px;
 }
 .research-planner,
@@ -426,7 +409,7 @@
   color: var(--wine);
 }
 .research-plan-body {
-  background: #f1eee5;
+  background: var(--parchment);
   padding: 20px;
   margin-bottom: 14px;
 }
@@ -455,7 +438,7 @@
   margin: 24px 0 8px;
 }
 .research-plan-totals dt {
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 6px;
 }
 .research-plan-totals dd {
@@ -477,7 +460,7 @@
 .research-path li span {
   display: block;
   margin-top: 5px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .research-shortlist > p {
   margin: 0 0 12px;
@@ -529,7 +512,7 @@
 }
 .study-effect {
   display: block;
-  color: #616957;
+  color: var(--muted);
   margin-top: 12px;
   line-height: 1.6;
 }
@@ -577,7 +560,7 @@
   align-self: end;
 }
 .library-filters label {
-  font-size: 11px;
+  font-size: 12px;
   min-width: 0;
 }
 .library-filters > button {
@@ -600,8 +583,8 @@
   gap: 5px;
 }
 .grape-traits dt {
-  font-size: 11px;
-  color: #616957;
+  font-size: 12px;
+  color: var(--muted);
 }
 .grape-traits dd {
   margin: 0;
@@ -626,7 +609,7 @@
 }
 .discovery-notices {
   border-left: 3px solid var(--green);
-  background: #eaece0;
+  background: var(--tint);
   margin: 16px 0;
   padding: 0 16px;
 }
@@ -717,12 +700,6 @@
     flex: 0 1 auto;
     max-width: 100%;
   }
-  .research-page .research-tabs {
-    gap: 20px;
-  }
-  .research-page .research-tabs button {
-    font-size: 12px;
-  }
   .research-branches button {
     flex: 1 1 130px;
   }
@@ -764,9 +741,6 @@
     gap: 14px 20px;
   }
 }
-.research-main .page-title-row > div > p {
-  display: none;
-}
 .research-planner > summary {
   padding: 9px 0;
 }
@@ -775,10 +749,19 @@
 }
 .research-page .fine-print {
   color: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   text-align: left;
 }
 .research-page .library-grape-name > .grape-planting-price {
   display: block;
+}
+@media (max-width: 700px) {
+  .research-main .research-page {
+    padding-inline: 14px;
+  }
+  .research-summary {
+    margin-inline: -14px;
+    padding: 12px 14px;
+  }
 }

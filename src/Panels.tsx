@@ -410,7 +410,7 @@ export function Cellar(
   >(props.initialTab ?? 'fermentation');
   return (
     <div className="cellar-workspace">
-      <nav className="cellar-tabs" aria-label="Cellar departments">
+      <nav className="department-tabs" aria-label="Cellar departments">
         {(
           [
             ['fermentation', 'Fermentation'],
@@ -435,8 +435,7 @@ export function Cellar(
           <Icon name="package" size={26} />
         </div>
         <div>
-          <span className="eyebrow">BOTTLING SUPPLIES</span>
-          <h2>Bottles, corks & a label of your own.</h2>
+          <h2>Bottling supplies</h2>
           <p>
             <b>{state.kits.toLocaleString()}</b> bottling kits in stock
             {state.deliveries.length > 0
@@ -505,8 +504,7 @@ function Fermentation({
     <div className="operations-page">
       <div className="section-intro">
         <div>
-          <span className="eyebrow">FROM GRAPE TO GLASS</span>
-          <h2>At work in the cellar.</h2>
+          <h2>Fermentation tanks</h2>
         </div>
         <span className="capacity-chip">
           <Icon name="barrel" />
@@ -1100,7 +1098,7 @@ export function Market({ state, dispatch, navigate }: Props) {
         </Modal>
       )}
       <div inert={Boolean(selectedWine)}>
-        <nav className="cellar-tabs" aria-label="Wine shop views">
+        <nav className="department-tabs" aria-label="Wine shop views">
           <button
             className={tab === 'stock' ? 'active' : ''}
             aria-current={tab === 'stock' ? 'page' : undefined}
@@ -1127,8 +1125,7 @@ export function Market({ state, dispatch, navigate }: Props) {
           <div className="operations-page">
             <div className="section-intro">
               <div>
-                <span className="eyebrow">KEPT FOR YOUR OWN TABLE</span>
-                <h2>Private Collection.</h2>
+                <h2>Private Collection</h2>
                 <p>
                   A first vintage. A favorite blend. A bottle worth keeping.
                 </p>
@@ -1176,8 +1173,7 @@ export function Market({ state, dispatch, navigate }: Props) {
           <div className="operations-page">
             <div className="section-intro">
               <div>
-                <span className="eyebrow">BOTTLED AT YOUR ESTATE</span>
-                <h2>Your current wines.</h2>
+                <h2>Current releases</h2>
                 <p>
                   Adjust prices and shelf space here. Open a wine for its story,
                   promotion, judging and your Private Collection.
@@ -1286,7 +1282,7 @@ export function Improvements({
 }) {
   return (
     <>
-      <nav className="cellar-tabs" aria-label="Build departments">
+      <nav className="department-tabs" aria-label="Build departments">
         <button
           className={!landOpen ? 'active' : ''}
           aria-current={!landOpen ? 'page' : undefined}
@@ -1320,7 +1316,7 @@ export function Journal(props: Props) {
   const [tab, setTab] = useState<'book' | 'accounts'>('book');
   return (
     <div className="journal-workspace">
-      <nav className="cellar-tabs" aria-label="Journal views">
+      <nav className="department-tabs" aria-label="Journal views">
         <button
           className={tab === 'book' ? 'active' : ''}
           aria-current={tab === 'book' ? 'page' : undefined}
@@ -1349,9 +1345,8 @@ function JournalAccounts({ state }: Props) {
     <div className="operations-page">
       <div className="section-intro">
         <div>
-          <span className="eyebrow">THE BUSINESS OF GOOD WINE</span>
-          <h2>Every season tells a story.</h2>
-          <p>Keep an eye on the numbers. Make room for the next chapter.</p>
+          <h2>Estate accounts</h2>
+          <p>Review sales, upkeep, and the results of each season.</p>
         </div>
       </div>
       <div className="journal-stats">

@@ -3,10 +3,16 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Shuffle,
+  ChevronLeft,
+  ChevronRight,
+  Dices,
+  Grape,
+  HardDrive,
+  Layers,
   MapPin,
-  Sun,
+  Shuffle,
   Sprout,
+  Sun,
 } from 'lucide-react';
 import { REGIONS, REGION_IDS, VARIETIES, newGame } from './game';
 import type { GameState, RegionId } from './game';
@@ -23,102 +29,128 @@ export default function RegionSetup({
   const [region, setRegion] = useState<RegionId>('bordeaux');
   const [name, setName] = useState('Domaine Bellevue');
   const r = REGIONS[region];
+  const index = REGION_IDS.indexOf(region);
+  function cycleRegion(direction: number) {
+    setRegion(
+      REGION_IDS[(index + direction + REGION_IDS.length) % REGION_IDS.length],
+    );
+  }
+
   return (
-    <div className="setup-page">
+    <main className="setup-page">
       <header className="setup-header">
         <div className="wordmark">
-          terroir<span>WINERY TYCOON</span>
+          <img src="/favicon.svg" alt="" />
+          Terroir
+          <span>Winery Tycoon</span>
         </div>
-        <span className="setup-step">01 / YOUR BEGINNINGS</span>
         {onCancel && (
           <button className="text-button" onClick={onCancel}>
             <ArrowLeft size={16} /> Return to estate
           </button>
         )}
       </header>
-      <main className="setup-main">
-        <section className="region-choice">
-          <span className="eyebrow">A PLACE TO PUT DOWN ROOTS</span>
-          <h1>
-            Every wine starts
-            <br />
-            somewhere<span>.</span>
-          </h1>
-          <p className="setup-intro">
-            Choose your corner of the wine world. Follow its traditions, or
-            plant something unexpected.
-          </p>
-          <div className="region-list-heading">
-            <b>Your wine region</b>
+      <section className="region-choice">
+        <h1>
+          Create your <em>estate</em>
+        </h1>
+        <p className="setup-intro">
+          Start with <strong>$12,500</strong>, three parcels, and two grape
+          varieties.
+        </p>
+        <div className="region-list-heading">
+          <h2>Wine region</h2>
+          <button
+            className="text-button"
+            onClick={() => {
+              const choices = REGION_IDS.filter((id) => id !== region);
+              setRegion(choices[Math.floor(Math.random() * choices.length)]);
+            }}
+          >
+            <Shuffle size={16} /> Surprise me
+          </button>
+        </div>
+        <div className="region-options" role="group" aria-label="Wine region">
+          {REGION_IDS.map((id) => (
             <button
-              className="text-button"
-              onClick={() => {
-                const choices = REGION_IDS.filter((id) => id !== region);
-                setRegion(choices[Math.floor(Math.random() * choices.length)]);
-              }}
+              key={id}
+              className="region-option"
+              aria-pressed={region === id}
+              onClick={() => setRegion(id)}
             >
-              <Shuffle size={15} /> Surprise me
+              <span className="region-stamp" aria-hidden="true">
+                <RegionLandscape region={id} />
+              </span>
+              <span>
+                <strong>{REGIONS[id].name}</strong>
+                <small>{REGIONS[id].country}</small>
+              </span>
+              {region === id && <Check size={17} strokeWidth={2.5} />}
             </button>
-          </div>
-          <div className="region-options" role="group" aria-label="Wine region">
-            {REGION_IDS.map((id) => (
-              <button
-                key={id}
-                className={`region-option ${region === id ? 'selected' : ''}`}
-                aria-pressed={region === id}
-                onClick={() => setRegion(id)}
-              >
-                <span>
-                  <strong>{REGIONS[id].name}</strong>
-                  <small>{REGIONS[id].country}</small>
-                </span>
-                {region === id ? (
-                  <Check size={18} />
-                ) : (
-                  <span className="region-dot" />
-                )}
-              </button>
-            ))}
-          </div>
-          <p className="setup-fine">
-            Every region starts with $12,500, three parcels, and two planted
-            varieties. Every other grape needs its own research project. All{' '}
-            {Object.keys(VARIETIES).length} can be studied in any region.
-          </p>
-        </section>
-        <section className="region-preview" aria-live="polite">
-          <div key={region} className="region-art">
-            <RegionLandscape region={region} />
-            <span className="region-postmark">
-              <MapPin size={13} />
-              {r.country.toUpperCase()}
-            </span>
-          </div>
-          <div className="region-description">
-            <span className="eyebrow">YOUR TERROIR</span>
-            <h2>{r.name}</h2>
-            <p>{r.description}</p>
-            <div className="region-facts">
-              <span>
-                <Sun size={17} />
-                {r.climate}
+          ))}
+        </div>
+      </section>
+
+      <section className="region-preview" aria-label="Regional guide">
+        <div className="region-art">
+          <RegionLandscape key={region} region={region} poster />
+        </div>
+        <div className="region-description">
+          <div className="region-title">
+            <div aria-live="polite" aria-atomic="true">
+              <span className="region-country">
+                <MapPin size={16} />
+                {r.country}
               </span>
-              <span>
-                <Sprout size={17} />
-                {[...new Set(r.soils)].slice(0, 3).join(' · ')}
-              </span>
+              <h2>{r.name}</h2>
             </div>
-            <div className="signature-grapes">
-              <small>REGIONAL FAVORITES · 15% CHEAPER VINES</small>
+            <div className="region-paging">
+              <button
+                aria-label="Previous region"
+                onClick={() => cycleRegion(-1)}
+              >
+                <ChevronLeft size={21} />
+              </button>
+              <button aria-label="Next region" onClick={() => cycleRegion(1)}>
+                <ChevronRight size={21} />
+              </button>
+            </div>
+          </div>
+          <p>{r.description}</p>
+          <dl className="region-facts">
+            <div>
+              <dt>
+                <Sun />
+                Climate
+              </dt>
+              <dd>{r.climate}</dd>
+            </div>
+            <div>
+              <dt>
+                <Layers />
+                Soils
+              </dt>
+              <dd>{[...new Set(r.soils)].slice(0, 3).join(' · ')}</dd>
+            </div>
+            <div>
+              <dt>
+                <Sprout />
+                Starting vines
+              </dt>
+              <dd>{r.starters.map((id) => VARIETIES[id].name).join(' & ')}</dd>
+            </div>
+          </dl>
+          <div className="signature-grapes">
+            <Grape size={21} />
+            <div>
+              <h3>
+                Regional favorites <span>15% off vines</span>
+              </h3>
               <p>{r.signature.map((id) => VARIETIES[id].name).join(' · ')}</p>
             </div>
-            <p className="starting-vines">
-              Your first vines:{' '}
-              <b>{r.starters.map((id) => VARIETIES[id].name).join(' + ')}</b>
-            </p>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
       <form
         className="setup-footer"
         onSubmit={(e) => {
@@ -126,45 +158,43 @@ export default function RegionSetup({
           onStart(newGame(region, name));
         }}
       >
-        <div className="estate-name-field">
-          <div className="estate-name-heading">
-            <label htmlFor="new-estate-name">Name your estate</label>
-            <button
-              type="button"
-              className="text-button"
-              aria-label="Generate estate name"
-              title={`Generate a name inspired by ${r.name}`}
-              onClick={() => setName(generateEstateName(region, name))}
-            >
-              <Shuffle size={13} /> Generate
-            </button>
-          </div>
-          <input
-            id="new-estate-name"
-            value={name}
-            maxLength={32}
-            required
-            onChange={(e) => setName(e.target.value)}
-          />
+        <div className="estate-name-heading">
+          <label htmlFor="new-estate-name">Estate name</label>
+          <button
+            type="button"
+            className="text-button"
+            aria-label="Generate estate name"
+            title={`Generate a name inspired by ${r.name}`}
+            onClick={() => setName(generateEstateName(region, name))}
+          >
+            <Dices size={17} /> Generate
+          </button>
         </div>
-        <p>
-          {onCancel
-            ? 'Starting replaces your current estate. Export its save first to keep both.'
-            : 'Progress saves automatically in this browser. Your first harvest is already waiting.'}
-        </p>
+        <input
+          id="new-estate-name"
+          value={name}
+          maxLength={32}
+          required
+          onChange={(e) => setName(e.target.value)}
+        />
+        {onCancel && (
+          <p className="setup-warning">
+            Starting replaces your current estate. Export its save first to keep
+            both.
+          </p>
+        )}
         <button
           className="button primary"
           disabled={!name.trim()}
           type="submit"
         >
           {onCancel ? 'Start new estate' : 'Begin your estate'}
-          <ArrowRight size={18} />
+          <ArrowRight size={19} />
         </button>
+        <p>
+          <HardDrive size={15} /> Progress saves automatically in this browser.
+        </p>
       </form>
-      <div className="simulation-note">
-        Inspired by real wine regions. Climate, breeding, and the 12-week
-        seasons are simplified for play.
-      </div>
-    </div>
+    </main>
   );
 }

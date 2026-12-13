@@ -74,8 +74,7 @@ export function VintageBook({
     <section className="vintage-book" aria-label="Vintage book">
       <div className="book-toolbar">
         <div>
-          <span className="eyebrow">THE WINEMAKER’S BOOK</span>
-          <h2>Years worth keeping.</h2>
+          <h2>Vintage book</h2>
         </div>
         <div className="book-paging">
           <button

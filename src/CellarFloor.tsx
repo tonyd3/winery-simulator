@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getVariety, quality } from './game';
 import type { Batch, GameState } from './game';
 import { vinificationStage } from './cellarTechniques';
+import { RegionLandscape } from './RegionLandscape';
 import { HouseCrest } from './HouseCrest';
 
 export type TankGroup = { batch?: Batch; ids: number[] };
@@ -154,7 +155,9 @@ export function CellarFloor({
       {view === 'floor' ? (
         <div className="cellar-room">
           <div className="cellar-wall" aria-hidden="true">
-            <span />
+            <span>
+              <RegionLandscape region={state.region} />
+            </span>
             <div>
               <HouseCrest
                 identity={state.houseIdentity ?? undefined}
@@ -163,7 +166,9 @@ export function CellarFloor({
               <b>{state.name}</b>
               <small>THE CELLAR</small>
             </div>
-            <span />
+            <span>
+              <RegionLandscape region={state.region} />
+            </span>
           </div>
           <div className="floor-vessels">
             {floorGroups.map((group) => {

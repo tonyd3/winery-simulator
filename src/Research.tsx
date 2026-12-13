@@ -48,7 +48,7 @@ export default function Research({
           {availableVarieties(state).length} plantable varieties · 12 weeks/year
         </span>
       </div>
-      <nav className="research-tabs" aria-label="Research departments">
+      <nav className="department-tabs" aria-label="Research departments">
         {(
           [
             ['projects', 'Studies'],

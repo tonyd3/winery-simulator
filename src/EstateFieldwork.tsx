@@ -14,60 +14,71 @@ import type { GameState } from './game';
 import type { Dispatch } from './Panels';
 import './fieldwork.css';
 
-export function EstateFieldwork({
+export function FieldworkActions({
   state,
   dispatch,
+}: {
+  state: GameState;
+  dispatch: Dispatch;
+}) {
+  const harvest = fieldWorkPlan(state, 'harvestAll');
+  const tend = fieldWorkPlan(state, 'tendAll');
+  return (
+    <div
+      className="fieldwork-actions"
+      role="group"
+      aria-label={`All districts of ${getEstate(state).name}`}
+    >
+      <div>
+        <button
+          className="button secondary"
+          disabled={Boolean(tend.blocked)}
+          aria-describedby="tend-all-status"
+          onClick={() => dispatch({ type: 'tendAll' })}
+        >
+          <Icon name="sprout" size={16} /> Tend all
+          {tend.plots.length > 0 && <span>{money(tend.cost)}</span>}
+        </button>
+        <small id="tend-all-status">
+          {tend.blocked ??
+            `${tend.plots.length} ${tend.plots.length === 1 ? 'parcel needs' : 'parcels need'} care`}
+        </small>
+      </div>
+      <div>
+        <button
+          className="button primary"
+          disabled={Boolean(harvest.blocked)}
+          aria-describedby="harvest-all-status"
+          onClick={() => dispatch({ type: 'harvestAll' })}
+        >
+          <Icon name="grape" size={16} /> Harvest all ready
+          {harvest.plots.length > 0 && <span>{money(harvest.cost)}</span>}
+        </button>
+        <small id="harvest-all-status">
+          {harvest.blocked ??
+            `${harvest.plots.length} ${harvest.plots.length === 1 ? 'parcel' : 'parcels'} at 80%+ ripeness`}
+        </small>
+      </div>
+    </div>
+  );
+}
+
+export function EstateFieldwork({
+  state,
   selected,
   onSelect,
 }: {
   state: GameState;
-  dispatch: Dispatch;
   selected: number;
   onSelect: (id: number) => void;
 }) {
   const plots = estatePlots(state).filter((p) => p.owned && p.variety);
-  const harvest = fieldWorkPlan(state, 'harvestAll');
-  const tend = fieldWorkPlan(state, 'tendAll');
   const date = calendar(state.week);
   return (
     <section className="estate-fieldwork" aria-label="Estate fieldwork">
       <div className="fieldwork-heading">
-        <div>
-          <h2>In the vines</h2>
-          <p>{getEstate(state).name} · All vineyard districts</p>
-        </div>
-        <div className="fieldwork-actions">
-          <div>
-            <button
-              className="button secondary"
-              disabled={Boolean(tend.blocked)}
-              aria-describedby="tend-all-status"
-              onClick={() => dispatch({ type: 'tendAll' })}
-            >
-              <Icon name="sprout" size={16} /> Tend all
-              {tend.plots.length > 0 && <span>{money(tend.cost)}</span>}
-            </button>
-            <small id="tend-all-status">
-              {tend.blocked ??
-                `${tend.plots.length} ${tend.plots.length === 1 ? 'parcel needs' : 'parcels need'} care`}
-            </small>
-          </div>
-          <div>
-            <button
-              className="button primary"
-              disabled={Boolean(harvest.blocked)}
-              aria-describedby="harvest-all-status"
-              onClick={() => dispatch({ type: 'harvestAll' })}
-            >
-              <Icon name="grape" size={16} /> Harvest all ready
-              {harvest.plots.length > 0 && <span>{money(harvest.cost)}</span>}
-            </button>
-            <small id="harvest-all-status">
-              {harvest.blocked ??
-                `${harvest.plots.length} ${harvest.plots.length === 1 ? 'parcel' : 'parcels'} at 80%+ ripeness`}
-            </small>
-          </div>
-        </div>
+        <h2>Parcel ledger</h2>
+        <p>{getEstate(state).name} · All vineyard districts</p>
       </div>
       {plots.length ? (
         <div className="fieldwork-parcels">

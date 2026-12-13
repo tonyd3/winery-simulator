@@ -96,7 +96,7 @@
 .bottle-look {
   border: 1px solid var(--line);
   border-radius: 3px;
-  background: #f8f6ed;
+  background: var(--paper);
   color: var(--ink);
   font: inherit;
   font-size: 11px;
@@ -114,7 +114,7 @@
 }
 .design-options button[aria-pressed='true'] {
   border-color: var(--wine);
-  background: #f3eaeb;
+  background: var(--blush);
   box-shadow: inset 0 0 0 1px var(--wine);
 }
 .design-miniature {
@@ -176,7 +176,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #fdfcf7;
+  background: var(--page);
   color: var(--ink);
 }
 .bottle-designer textarea:focus-visible,

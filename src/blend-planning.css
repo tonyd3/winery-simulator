@@ -40,7 +40,7 @@
 }
 .recipe-shares small {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   margin-top: 4px;
 }
 .recipe-percent-input {
@@ -74,7 +74,7 @@
 }
 .blend-bottle-yield,
 .trial-save-note {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--ink);
   margin: 6px 0 18px;
@@ -130,7 +130,7 @@
 }
 .blend-trials > .trial-scroll-hint {
   margin: 20px 0 -8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .trial-comparison th,
 .trial-comparison td {
@@ -156,7 +156,7 @@
 }
 .trial-comparison td:nth-child(2),
 .trial-comparison thead th:nth-child(2) {
-  background: #f1eee5;
+  background: var(--parchment);
 }
 .trial-comparison .trial-score {
   font-family: var(--serif);
@@ -167,7 +167,7 @@
   margin: 0 0 10px;
 }
 .trial-comparison .button {
-  font-size: 11px;
+  font-size: 12px;
   max-width: 100%;
   white-space: normal;
 }

@@ -5,7 +5,9 @@
 }
 .investment-budget {
   border-block: 1px solid var(--line);
-  padding: 24px 0 16px;
+  background: var(--tint);
+  padding: 21px;
+  border-radius: var(--radius);
   margin-bottom: 24px;
 }
 .investment-budget dl {
@@ -15,8 +17,8 @@
   gap: 24px;
 }
 .investment-budget dt {
-  font-size: 11px;
-  color: #626958;
+  font-size: 12px;
+  color: var(--muted);
   margin-bottom: 8px;
 }
 .investment-budget dd {
@@ -27,10 +29,10 @@
 }
 .investment-budget small {
   font-size: 11px;
-  color: #626958;
+  color: var(--muted);
 }
 .investment-budget > p {
-  color: #626958;
+  color: var(--muted);
   line-height: 1.7;
   max-width: 950px;
   margin: 18px 0 0;
@@ -46,20 +48,19 @@
 .investment-filters button {
   border: 1px solid transparent;
   background: transparent;
-  color: #626958;
+  color: var(--muted);
   padding: 10px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-size: 12px;
   min-height: 40px;
 }
 .investment-filters button.active {
-  border-color: var(--line);
-  background: #f1eee5;
-  color: var(--wine);
+  background: var(--forest);
+  color: var(--page);
 }
 .investment-filters button span {
   margin-left: 5px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .investment-department > h3 {
   margin: 26px 0 6px;
@@ -96,14 +97,14 @@
   line-height: 1.7;
   max-width: 660px;
   margin: 10px 0;
-  color: #626958;
+  color: var(--muted);
 }
 .investment-terms {
   display: flex;
   flex-wrap: wrap;
   column-gap: 20px;
   row-gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--ink);
 }
@@ -111,10 +112,10 @@
   display: block;
   font-size: 11px;
   margin-top: 6px;
-  color: #626958;
+  color: var(--muted);
 }
 .investment-description > p.investment-return {
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 0;
 }
 .investment-loss,
@@ -124,12 +125,12 @@
 .investment-status {
   border: 1px solid var(--line);
   padding: 3px 7px;
-  font-size: 10px;
-  color: #626958;
+  font-size: 12px;
+  color: var(--muted);
 }
 .investment-status.operating {
-  background: #eef0e6;
-  color: #506145;
+  background: var(--tint);
+  color: var(--green);
 }
 .investment-purchase {
   display: flex;
@@ -145,9 +146,9 @@
   font-variant-numeric: tabular-nums;
 }
 .investment-purchase small {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--sans);
   font-size: 11px;
-  color: #626958;
+  color: var(--muted);
   line-height: 1.6;
 }
 .investment-purchase .button {
@@ -158,7 +159,7 @@
 .investment-policy {
   font-size: 12px;
   line-height: 1.8;
-  color: #626958;
+  color: var(--muted);
   max-width: 850px;
   margin: 24px 0;
 }
@@ -221,6 +222,6 @@
   }
   .investment-filters button {
     padding: 9px;
-    font-size: 11px;
+    font-size: 12px;
   }
 }

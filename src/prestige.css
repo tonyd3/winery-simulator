@@ -1,7 +1,7 @@
 .resource.prestige-resource {
   min-width: 0;
   height: auto;
-  min-height: 55px;
+  min-height: 44px;
   text-align: left;
 }
 .prestige-resource:hover {
@@ -17,7 +17,7 @@
   align-items: center;
   gap: 3px;
   margin-top: 5px;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.35;
   color: var(--wine);
 }
@@ -40,7 +40,7 @@
 .prestige-explainer {
   font-size: 12px;
   line-height: 1.75;
-  color: #727a65;
+  color: var(--muted);
 }
 .prestige-current .prestige-next {
   margin-top: 10px;
@@ -60,10 +60,10 @@
   border-bottom: 1px solid var(--line);
 }
 .prestige-ladder li[aria-current] {
-  background: #eeefe3;
+  background: var(--tint);
 }
 .prestige-rank {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--green);
 }
 .prestige-ladder h4 {
@@ -71,9 +71,9 @@
   font-weight: 500;
 }
 .prestige-ladder p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
-  color: #727a65;
+  color: var(--muted);
   margin-top: 4px;
 }
 .prestige-threshold {
@@ -88,26 +88,20 @@
 .prestige-threshold span {
   display: block;
   margin-top: 5px;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--wine);
 }
 .prestige-footnote {
-  font-size: 11px;
-  color: #727a65;
+  font-size: 12px;
+  color: var(--muted);
   text-align: center;
 }
 @media (max-width: 620px) {
-  .resource-bar {
-    height: 96px;
-    grid-template-columns:
-      minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 1fr)
-      minmax(0, 0.9fr);
-  }
   .resource.prestige-resource {
-    min-height: 62px;
+    min-height: 44px;
   }
   .prestige-label {
-    font-size: 8px;
+    font-size: 10px;
   }
   .prestige-label svg {
     display: none;
@@ -124,7 +118,7 @@
     font-size: 12px;
   }
   .prestige-ladder p {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 

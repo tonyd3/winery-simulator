@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowRight, MapPin, Plus, Shuffle } from 'lucide-react';
 import { RegionLandscape } from './RegionLandscape';
 import { generateEstateName } from './estateNames';
@@ -31,57 +31,73 @@ export function EstateToolbar({
   selected,
   onSelect,
   onExpand,
+  children,
 }: {
   state: GameState;
   dispatch: Dispatch;
   selected: number;
   onSelect: (id: number) => void;
   onExpand: () => void;
+  children: ReactNode;
 }) {
   const estate = getEstate(state);
-  const ready = estatePlots(state).filter((p) =>
-    readyToHarvest(p, state.week),
-  ).length;
+  const owned = estatePlots(state).filter((plot) => plot.owned).length;
+  const multipleEstates = state.estates.length > 1;
   return (
     <section className="estate-toolbar" aria-label="Estate navigation">
       <div className="estate-switcher">
-        <label htmlFor="active-estate">
-          YOUR ESTATES · {state.estates.length} / {ESTATE_LIMITS.estates}
-        </label>
-        <select
-          id="active-estate"
-          value={state.activeEstate}
-          onChange={(e) =>
-            dispatch({ type: 'visitEstate', id: Number(e.target.value) })
-          }
-        >
-          {state.estates.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.name} · {REGIONS[e.region].name}
-            </option>
-          ))}
-        </select>
+        {multipleEstates && (
+          <>
+            <label className="visually-hidden" htmlFor="active-estate">
+              YOUR ESTATES · {state.estates.length} / {ESTATE_LIMITS.estates}
+            </label>
+            <select
+              id="active-estate"
+              value={state.activeEstate}
+              onChange={(e) =>
+                dispatch({ type: 'visitEstate', id: Number(e.target.value) })
+              }
+            >
+              {state.estates.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name} · {REGIONS[e.region].name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         <p>
-          <MapPin size={13} /> {REGIONS[estate.region].country} ·{' '}
-          {hectares(estateArea(state))} ha owned
-          {ready > 0 && ` · ${ready} ready to harvest`}
+          <MapPin size={14} />{' '}
+          {multipleEstates
+            ? REGIONS[estate.region].country
+            : REGIONS[estate.region].name}{' '}
+          · {owned} {owned === 1 ? 'parcel' : 'parcels'} ·{' '}
+          {hectares(estateArea(state))} ha
         </p>
       </div>
-      <nav className="district-tabs" aria-label="Vineyard districts">
-        {DISTRICTS.slice(0, estate.districts).map((name, i) => (
-          <button
-            key={name}
-            className={districtForPlot(selected) === i ? 'active' : ''}
-            aria-current={districtForPlot(selected) === i ? 'page' : undefined}
-            onClick={() => onSelect(plotId(estate.id, i))}
-          >
-            {name}
-          </button>
-        ))}
-      </nav>
-      <button className="button secondary" onClick={onExpand}>
-        Expand your holdings <Plus size={16} />
+      {estate.districts > 1 && (
+        <nav className="district-tabs" aria-label="Vineyard districts">
+          {DISTRICTS.slice(0, estate.districts).map((name, i) => (
+            <button
+              key={name}
+              className={districtForPlot(selected) === i ? 'active' : ''}
+              aria-current={
+                districtForPlot(selected) === i ? 'page' : undefined
+              }
+              onClick={() => onSelect(plotId(estate.id, i))}
+            >
+              {name}
+            </button>
+          ))}
+        </nav>
+      )}
+      <button className="text-button" onClick={onExpand}>
+        <span>
+          Expand<span className="expand-description"> your holdings</span>
+        </span>{' '}
+        <Plus size={16} />
       </button>
+      {children}
     </section>
   );
 }
@@ -119,8 +135,7 @@ export function Holdings({
     <div className="holdings-page operations-page">
       <div className="section-intro">
         <div>
-          <span className="eyebrow">YOUR WINE ESTATES</span>
-          <h2>Land & estates.</h2>
+          <h2>Land & estates</h2>
           <p>
             Grow your vineyards at home, or put down roots in another region.
           </p>

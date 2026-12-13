@@ -20,9 +20,7 @@
   font-variant-numeric: tabular-nums;
 }
 .harvest-estimate small {
-  font:
-    12px 'DM Sans',
-    sans-serif;
+  font: 12px var(--sans);
 }
 .harvest-forecast p {
   font-size: 12px;
