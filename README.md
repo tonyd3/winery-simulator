@@ -48,6 +48,15 @@ The **Parcel ledger** below the map shows ripeness, vine health and estimated gr
 
 **Next week** advances one turn. The 1×, 2×, and 4× controls advance every 6, 3, and 1.5 seconds. Switching away from the tab pauses the game; reopening a save always starts paused. There is no offline simulation.
 
+## Growing a wine house
+
+- **Estate** · The winery grows as you expand. Look for new wings, hospitality buildings, visitors and picking crews. A parcel's record tracks its harvests, total yield and best score. New plantings give 80% yield for two winters. After 12 recorded winters, old vines give 85% yield and +2 quality. Designating a heritage parcel changes that to 70% and +4 until replanting.
+- **Harvest forecast** · Year one is a classic season. Later summers can favor reds in the heat or whites in the cool. In a storm year, pick by week 7 to avoid losing 20% of the remaining crop. Legendary fruit earns a shop premium of up to 25% after three years, proportional to its share of the wine. The Vintage book records each region’s conditions when you harvest there.
+- **Cellar → Fermentation** · Choose **Split this harvest** to try two recipes on the same fruit. Start one portion, then choose a different vessel or technique for the rest before the original spoilage deadline. Bottle each separately and use **Compare split harvests** in Wine lines or Wine history to see how they tasted and sold.
+- **Wine shop → Contracts** · Four buyers offer annual orders. Supply one qualifying release by the deadline. Accepting an order leaves the stock available to shoppers. Repeat deliveries earn larger orders and higher prices. At loyalty level three, buyers commission exclusive wines with a $250 bonus. Missing an accepted order costs one level.
+- **Wine shop → Current wines → House style** · Choose one of five styles for at least 12 weeks. Matching wines get 10% more demand, rising to 50% as retail sales attract followers. Switching styles resets your following.
+- **Wine shop → Cup** · Enter one release in one of five categories by week 11 for $220. Eight rival houses compete with you. Week 12 brings the standings and Prestige for the top three. The trophy room keeps the results.
+
 ## Warehouse and shelf space
 
 Start with **600 warehouse bottle spaces** and **120 shop shelf spaces**, shared by all estates. Warehouse capacity counts every unsold bottle, including those on the shelf and in your Private Collection. Partial bottling leaves unused wine in reserves. Assign shelf space to each listed release; it refills automatically each week and caps that release's retail sales. Pausing frees shelf space, and sales free warehouse space.
@@ -59,6 +68,8 @@ Add **600 warehouse spaces for $2,400** in the Cellar or Wine shop, or **60 shel
 In **Wine shop**, open a wine, enter a quantity under **Private Collection**, and choose **Keep bottles**. Browse your kept releases in the **Private Collection** tab, with their bottle artwork, vintage, quality and original tasting notes. They are protected from both weekly shop sales and wholesale. Open a kept wine and use **Return bottles** to make a chosen quantity available for sale again; returning never starts a paused listing.
 
 Kept bottles still use warehouse space. Setting them aside is free and does not count as a sale, change quality, or reset their vintage. They survive save/export/import and remain available even after the rest of a release sells out.
+
+Open **Tasting table & collector auction** to mark an occasion with one bottle or host a vertical tasting. A vertical uses one bottle from each of two to five distinct years of a single wine line. Choose single-vintage releases. Openings appear in the Vintage book and consume stock without recording a sale. Once a year you can auction one kept bottle at least three vintages old if it scores 90+, has won an award or contains only legendary fruit.
 
 ## Regions, research, and breeding
 
@@ -108,6 +119,10 @@ Own one estate in each of the eight regions, with up to four districts per estat
 See [estate expansion rules](docs/estates.md) for costs, save compatibility, and simulation boundaries.
 
 ## Facilities, staff, and running costs
+
+In **Build → Team**, choose **Meet candidates** to draw from 256 fictional specialists across eight regions. Each role has 64 candidates. Shortlists rotate every season, persist across reloads and can be refreshed together for $60. Hiring costs three weeks of salary up front. Salaries count toward weekly upkeep. Employees gain a level every 12 weeks on staff, up to level four.
+
+A winemaker improves new fermentations and a sommelier increases shop demand for their specialties. A vineyard manager looks after the home vineyard. Each additional estate can hire a director. Field staff improve harvest quality for their specialty. Set health and ripeness thresholds to delegate tending and picking, or leave both on Manual. Staff work after the weekly bill, pay normal field costs and leave one week of upkeep in cash. You still need to process or sell the grapes.
 
 **Build → Buildings & equipment** has 18 investments grouped into vineyard/cellar, hospitality, sales, and research. Prices range from **$6,000 to $400,000**, with **$180–$3,000 weekly running costs per investment**. Advanced quality investments now cost more than early vineyard care, and advanced breeding studies reach $750,000. Existing purchases, study progress, cash, wine quality and weekly running costs are preserved; see [investment pacing](docs/investments.md#quality-investment-pacing).
 

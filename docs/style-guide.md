@@ -69,6 +69,10 @@ Saved bench trials use a full-width comparison ledger beneath the reserve worksp
 
 The Wine shop's **Private Collection** tab holds bottles set aside from sales. Reuse the bottle gallery and searchable ledger from [WineCollection.tsx](../src/WineCollection.tsx), showing kept quantities and the original artwork, vintage and score. Keep sales controls in Current wines. The release detail groups labeled **Set aside** and **Return to stock** quantities with explicit transfer buttons in [PrivateCollectionControls.tsx](../src/PrivateCollectionControls.tsx). Explain protection from shop and wholesale sales and continued warehouse usage nearby. Empty collections point to Current wines; private-only stock has its own empty-shop guidance. Preserve the existing bottle details, back note and judging status. Counts remain readable in the navigation at 360px; transfer rows stack labels above 44px controls on narrow screens.
 
+### Orders, team and comparisons
+
+Use the shared `.ledger-entry` and `.ledger-detail` rules in [ledger.css](../src/ledger.css) for contracts, recruitment and split-harvest comparisons. Keep the name, eligibility and effect together, with cost, deadline and action alongside. Stack the action below on narrow screens. Let the five Wine shop tabs wrap into rows of three and two. For tastings and auctions, show the exact stock change before confirmation. Preserve each recruit’s [portrait](../src/StaffPortrait.tsx) from the shortlist through employment. Show the role and specialty in text.
+
 ### Wine lines and release history
 
 In the bottling form, list existing wine lines alphabetically by name, with “Create a new wine line” first.
@@ -175,6 +179,10 @@ Draw flowing contours for hills, lanes, riverbanks and foliage. Keep the isometr
 Bottle choices retain a flat SVG silhouette with restrained highlights. The six shapes, six label motifs, neck finishes, and back label are implemented in [BottleArtwork.tsx](../src/BottleArtwork.tsx) and [WinePresentation.tsx](../src/WinePresentation.tsx). Keep botanical vines, divided vineyard parcels, and arched vintage labels visually distinct. Reuse the shared wine-name, vintage, and release text placement, fit labels within the glass, and give clipping paths unique IDs. Artwork and finishes are cosmetic; the chooser must not imply a different bottle volume or wine quality.
 
 The studio in [BottleDesigner.tsx](../src/BottleDesigner.tsx) uses label-art thumbnails, shape silhouettes, and named ink swatches with visible selected states. Keep the complete looks, optional finishing touches, and personal back note in native disclosures; use labeled selects for finish and paper. The large preview stays beside the form on desktop and precedes it on mobile. Keep tasting details in a disclosure while designing. **Read back label** turns the bottle with a brief entrance and preserves button focus; repeat the note outside the SVG at a readable size. Thumbnails may lift slightly on hover. Disable turn and hover transitions for reduced motion. [bottle-studio.css](../src/bottle-studio.css) owns these details; [bottle designs](bottle-designs.md) lists the combinations and persistence rules.
+
+### Estate growth
+
+[EstateLife.tsx](../src/EstateLife.tsx) adds winery wings, hospitality buildings, visitors and picking crews to the regional scene. Derive these details from the estate and the season. Keep decorative layers clear of parcel labels and pointer targets. Pair heritage pennants with the written status in the parcel record. Check both a starting estate and a developed one when moving the scenery.
 
 ### Regional identity
 
