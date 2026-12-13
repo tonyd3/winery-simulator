@@ -157,3 +157,28 @@
   height: 18px;
   flex-shrink: 0;
 }
+
+.staff-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.staff-identity svg {
+  flex: none;
+}
+.staff-identity .eyebrow {
+  line-height: 1.5;
+}
+@media (max-width: 540px) {
+  .staff-identity {
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .staff-identity svg {
+    width: 58px;
+    height: auto;
+  }
+  .staff-identity strong {
+    font-size: 13px;
+  }
+}

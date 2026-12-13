@@ -1,3 +1,4 @@
+import { StaffPortrait } from './StaffPortrait';
 import { useState } from 'react';
 import { people, roles, candidates, payroll, level, fieldRole } from './staff';
 import type { Employee, Role } from './staff';
@@ -9,27 +10,31 @@ type Props = { state: GameState; dispatch: Dispatch };
 function Person({ id, skill }: { id: number; skill: number }) {
   const p = people[id];
   return (
-    <>
-      <span className="eyebrow">
-        {p.origin} · {p.years} years prior experience
-      </span>
-      <h3>{p.name}</h3>
-      <strong>
-        {p.role} · Level {skill}
-      </strong>
-      <p>
-        {p.color} wine specialist ·{' '}
-        {p.role === 'Winemaker'
-          ? '+' + skill + ' quality when starting fermentation'
-          : p.role === 'Sommelier'
-            ? '+' +
-              skill * 7 +
-              '% shop demand for wines led by this grape color'
-            : '+' +
-              skill +
-              ' harvest quality for these grapes at the assigned estate'}
-      </p>
-    </>
+    <div className="staff-identity">
+      <StaffPortrait id={id} />
+      <div>
+        <span className="eyebrow">
+          {p.origin} · {p.years} {p.years === 1 ? 'year' : 'years'} prior
+          experience
+        </span>
+        <h3>{p.name}</h3>
+        <strong>
+          {p.role} · Level {skill}
+        </strong>
+        <p>
+          {p.color} wine specialist ·{' '}
+          {p.role === 'Winemaker'
+            ? '+' + skill + ' quality when starting fermentation'
+            : p.role === 'Sommelier'
+              ? '+' +
+                skill * 7 +
+                '% shop demand for wines led by this grape color'
+              : '+' +
+                skill +
+                ' harvest quality for these grapes at the assigned estate'}
+        </p>
+      </div>
+    </div>
   );
 }
 function Member({ state, dispatch, member: e }: Props & { member: Employee }) {
