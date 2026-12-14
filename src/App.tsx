@@ -162,6 +162,8 @@ export default function App() {
   useEffect(() => {
     // Opening makes the page inert before the modal can capture focus.
     // Restore the trigger after closing has made the page interactive again.
+    // A previous notification can cover the dialog's actions on a phone.
+    if (modal) setToast(null);
     if (modal === null && modalTrigger.current) {
       modalTrigger.current.focus();
       modalTrigger.current = null;
