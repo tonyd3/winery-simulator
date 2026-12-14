@@ -29,7 +29,7 @@ Place the crest, name and resources together on a light strip below the header. 
 
 The Journal opens to a vintage book, with **Accounts & events** keeping the financial ledger and dated event history one tab away. The book pairs the house crest, regional postcard and annual totals with release keepsakes and an editable year note. Use a two-page spread on desktop and stack the folio above the keepsakes on mobile. Records contain real harvests and bottlings; never invent missing history. Retain the latest six release keepsakes per year and annual totals independently of wine-history compaction. Explain where historical tracking began. See [VintageBook.tsx](../src/VintageBook.tsx) and [vintageJournal.ts](../src/vintageJournal.ts).
 
-Unacknowledged warnings and production or research completions appear above the current workspace and pause time until acknowledged. Financial totals sit above full-width ledger rows. Keep entries readable on narrow screens. There are no neighboring-work or loan controls. The estate may show a contextual winemaker note for available actions; do not add achievement checklists, milestone targets, or completion bars.
+Unacknowledged warnings and production or research completions appear above the current workspace and pause time until acknowledged. Financial totals sit above full-width ledger rows. Keep entries readable on narrow screens. Keep borrowing, payment schedules and the silent partner together in [Bank](../src/Bank.tsx). Give permanent handovers an explicit review step in [Family](../src/Family.tsx). Reuse the house crest, bottle art and ledger rows for each generation. The estate may show a contextual winemaker note for available actions; do not add achievement checklists, milestone targets, or completion bars.
 
 ### Cellar floor
 
@@ -71,7 +71,7 @@ The Wine shop's **Private Collection** tab holds bottles set aside from sales. R
 
 ### Orders, team and comparisons
 
-Use the shared `.ledger-entry` and `.ledger-detail` rules in [ledger.css](../src/ledger.css) for contracts, recruitment and split-harvest comparisons. Keep the name, eligibility and effect together, with cost, deadline and action alongside. Stack the action below on narrow screens. Let the five Wine shop tabs wrap into rows of three and two. For tastings and auctions, show the exact stock change before confirmation. Preserve each recruit’s [portrait](../src/StaffPortrait.tsx) from the shortlist through employment. Show the role and specialty in text.
+Use the shared `.ledger-entry` and `.ledger-detail` rules in [ledger.css](../src/ledger.css) for contracts, recruitment and split-harvest comparisons. Keep the name, eligibility and effect together, with cost, deadline and action alongside. Stack the action below on narrow screens. Let the six Wine shop tabs wrap into two rows of three. In [Club](../src/WineClub.tsx), show the shipment quantity, eligible release, payout and deadline together. Keep [invitations](../src/Invitation.tsx) available across workspaces until answered or expired. For tastings and auctions, show the exact stock change before confirmation. Preserve each recruit’s [portrait](../src/StaffPortrait.tsx) from the shortlist through employment. Show the role and specialty in text.
 
 ### Wine lines and release history
 
@@ -182,6 +182,8 @@ The studio in [BottleDesigner.tsx](../src/BottleDesigner.tsx) uses label-art thu
 
 ### Estate growth
 
+[Customize](../src/GroundsEditor.tsx) previews changes on the selected estate’s own map. Keep the preview noninteractive, show the full price before applying, and leave the real map unchanged on cancel. Reuse the [garden artwork](../src/Garden.tsx) across preview and play. Keep parcel controls clear across all eight regions.
+
 [EstateLife.tsx](../src/EstateLife.tsx) adds winery wings, hospitality buildings, visitors and picking crews to the regional scene. Derive these details from the estate and the season. Keep decorative layers clear of parcel labels and pointer targets. Pair heritage pennants with the written status in the parcel record. Check both a starting estate and a developed one when moving the scenery.
 
 ### Regional identity
@@ -204,6 +206,8 @@ These are stylized regional cues, not exact site reconstructions. When adding a 
 Each scene uses a `640 × 400` viewBox with `preserveAspectRatio="xMidYMid slice"`. Reuse the landscape at different sizes for round region selectors, the journal, holdings and cellar windows. The setup poster adds foreground vines, an inset gold rule and a transition into the forest-green regional guide. Keep the region name, next and previous buttons, climate, soils, starting vines and regional favorites together beneath the scene. Check that responsive cropping preserves the landmarks and the country label stays readable. Do not restore fixed-color bars around the artwork. Give meaningful SVGs descriptive accessible names and use unique IDs, such as React `useId`, for reusable clipping paths.
 
 ## Batch technique choices
+
+Keep the wine style beside the lot in [GrapeArrival.tsx](../src/GrapeArrival.tsx). Show eligibility, equipment cost, duration and expected volume before the player commits. Identify specialty styles in text alongside the glass color, bottle details and tasting notes.
 
 Keep optional cellar recipes inside a native disclosure beneath each harvest row. The main fermentation action always shows the complete charge, tank allocation, and total weeks, even with the recipe collapsed. Expanded recipes use fine-divided rows with a labeled checkbox, a concrete style effect, time and per-tank cost, and a direct study link when locked. Stack terms below their technique on narrow screens. Preserve the distinction between character and quality points. See [GrapeArrival.tsx](../src/GrapeArrival.tsx) and [winemaking.css](../src/winemaking.css). Tank status names the current step; tasting notes list the treated proportion when wine is blended.
 

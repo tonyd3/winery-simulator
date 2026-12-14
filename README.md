@@ -35,8 +35,8 @@ Example request: “Use $playtest-terroir to play from a fresh save until a seco
 
 1. Pick or randomize one of eight wine regions and name your estate. Start with $12,500, three parcels, two regional grapes, two 150 L tanks in a four-bay cellar, and 600 bottling kits. Time is paused.
 2. Select **South slope**. Tend the vines if you like, then harvest its ripe regional grape.
-3. In **Cellar**, review each harvest's fermentation options, available tanks, and processing cost. Start in steel, or choose French oak and extra techniques. **Select all available** includes oak and unlocked techniques; **Clear all** returns to steel. Choices are remembered by grape variety in this browser when you reopen Fermentation or reload. Large harvests fill multiple tanks; if only part fits, start that portion and process or sell the remaining grapes later. Fresh grapes keep their original three-week spoilage deadline.
-4. Advance two weeks, plus any selected technique time. Move the finished wine directly to reserves, or choose **stainless steel, neutral oak, or French oak maturation** for that batch. Follow its suggested release window and optionally schedule an automatic transfer. Transfer frees all tanks used by the batch. In **Reserves & blending**, store the wine, blend it with other grapes and vintages, or bottle it on its own.
+3. In **Cellar**, review each harvest's fermentation options, available tanks, and processing cost. Start in steel, or choose French oak and extra techniques. **Select all available** includes oak and unlocked techniques; **Clear all** returns to steel. Oak and technique choices are remembered by grape variety in this browser when you reopen Fermentation or reload. Large harvests fill multiple tanks; if only part fits, start that portion and process or sell the remaining grapes later. Fresh grapes keep their original three-week spoilage deadline.
+4. Advance two weeks, plus any time for techniques or a specialty wine. Move the finished wine directly to reserves, or choose **stainless steel, neutral oak, or French oak maturation** for that batch. Follow its suggested release window and optionally schedule an automatic transfer. Transfer frees all tanks used by the batch. In **Reserves & blending**, store the wine, blend it with other grapes and vintages made in the same style, or bottle it on its own.
 5. Bottle into a new or existing wine line, up to your available kits and warehouse space. Preview its likely tasting notes, choose a bottle and label for a new line, then watch its tasting score appear. In **Wine shop**, set its price and shelf allocation, then list the release. Customers buy each game week, limited by its shelf stock. Wholesale sells all bottles available for sale immediately at a lower price; bottles in your Private Collection are protected.
 6. Review income and expenses in **Journal**, plant your empty parcel, buy more land, and research investments that suit your estate.
 
@@ -54,8 +54,35 @@ The **Parcel ledger** below the map shows ripeness, vine health and estimated gr
 - **Harvest forecast** · Year one is a classic season. Later summers can favor reds in the heat or whites in the cool. In a storm year, pick by week 7 to avoid losing 20% of the remaining crop. Legendary fruit earns a shop premium of up to 25% after three years, proportional to its share of the wine. The Vintage book records each region’s conditions when you harvest there.
 - **Cellar → Fermentation** · Choose **Split this harvest** to try two recipes on the same fruit. Start one portion, then choose a different vessel or technique for the rest before the original spoilage deadline. Bottle each separately and use **Compare split harvests** in Wine lines or Wine history to see how they tasted and sold.
 - **Wine shop → Contracts** · Four buyers offer annual orders. Supply one qualifying release by the deadline. Accepting an order leaves the stock available to shoppers. Repeat deliveries earn larger orders and higher prices. At loyalty level three, buyers commission exclusive wines with a $250 bonus. Missing an accepted order costs one level.
-- **Wine shop → Current wines → House style** · Choose one of five styles for at least 12 weeks. Matching wines get 10% more demand, rising to 50% as retail sales attract followers. Switching styles resets your following.
+- **Wine shop → Current wines → House style** · Choose one of eight styles for at least 12 weeks. Matching wines get 10% more demand, rising to 50% as retail sales attract followers. Switching styles resets your following.
 - **Wine shop → Cup** · Enter one release in one of five categories by week 11 for $220. Eight rival houses compete with you. Week 12 brings the standings and Prestige for the top three. The trophy room keeps the results.
+
+## Specialty wines
+
+In **Cellar → Fermentation**, pick a **Wine style** for each portion of a harvest. Still wine is the default. Specialty equipment can be rented per tank or purchased once for the house.
+
+| Style | Fruit and treatment | Extra time | Rental per tank | Purchase |
+| --- | --- | --- | --- | --- |
+| Rosé | Red grapes, gentle press, no skin contact | 1 week | $90 | $1,400 |
+| Sparkling | Second fermentation and time on lees | 4 weeks | $310 | $4,200 |
+| Dessert | At least 95% ripeness at harvest, 25% less volume | 3 weeks | $175 | $2,700 |
+
+For a comparison, split a ripe red harvest and ferment each portion separately. Compare the bottles, tasting notes and sales. Look for summer demand for rosé, year-end demand for sparkling and winter demand for dessert wines.
+
+## Wine club and invitations
+
+Open **Wine shop → Club** to launch either or both memberships. The **Table circle** starts with 12 members who each buy two bottles at $29 per bottle, rated at least 65. The **Reserve society** starts with six members who each buy three bottles at $60 per bottle, rated at least 82.
+
+Ship one qualifying release per tier each season. Private bottles stay protected. A higher score, an unlisted run bottled to the exact order size, or an active Wine Club Team can attract extra members. Missing a shipment costs a quarter of the tier’s members, rounded up.
+
+Starting in week 9, invitations arrive in spring and autumn. You have three weeks to respond. Supply a wedding, support the wine school or decline the invitation. A new temporary benefit replaces the previous one. The Journal records your choices.
+
+## The estate and its owners
+
+- **Estate → Customize** previews roofs, gardens, courtyards, entrances and cellar exteriors for the selected property. Changes cost cash and are cosmetic. Returning a detail to its original appearance is free.
+- **Journal → Bank** offers a harvest loan, financing for a 150 L tank and an estate mortgage. Only one loan can run at a time. A silent partner can also provide capital for a share of shop sales. See [estate accounts](docs/finances.md#banking).
+- **Journal → Family** starts an optional apprenticeship. After naming a successor, harvest 100 kg, bottle 60 bottles and sell 24. Teach one subject per year in any order. Each lesson costs $250 unless a senior employee in that role can teach it.
+- After all three lessons, choose a winter to hand over the estate. A new owner adds two points to harvest quality, two points to fermentation quality or 15% to shop demand. Their specialty replaces the previous one. Keep a letter and an optional bottle label in the family book. Staff, assets, inventory and obligations carry over.
 
 ## Warehouse and shelf space
 
@@ -121,6 +148,8 @@ See [estate expansion rules](docs/estates.md) for costs, save compatibility, and
 ## Facilities, staff, and running costs
 
 In **Build → Team**, choose **Meet candidates** to draw from 256 fictional specialists across eight regions. Each role has 64 candidates. Shortlists rotate every season, persist across reloads and can be refreshed together for $60. Hiring costs three weeks of salary up front. Salaries count toward weekly upkeep. Employees gain a level every 12 weeks on staff, up to level four.
+
+Each candidate has a personality and an ambition. Meet the ambition and tenure requirement to offer a senior role, which adds one level and $20 in weekly pay. A senior can mentor a less experienced colleague once a year. When another winery makes an offer, choose a raise, pay a retention bonus or let the employee leave. Retired staff remain in the service record.
 
 A winemaker improves new fermentations and a sommelier increases shop demand for their specialties. A vineyard manager looks after the home vineyard. Each additional estate can hire a director. Field staff improve harvest quality for their specialty. Set health and ripeness thresholds to delegate tending and picking, or leave both on Manual. Staff work after the weekly bill, pay normal field costs and leave one week of upkeep in cash. You still need to process or sell the grapes.
 
@@ -233,6 +262,9 @@ Prestige improves suggested prices, shopper interest, and hospitality attendance
 Open the **Guide** from the question mark in the header or from **Save & settings**.
 
 ## Code map
+
+- [Wine styles](src/wineMethods.ts), [club shipments](src/club.ts) and [invitations](src/invitations.ts) define the choices, requirements and rewards.
+- [Banking](src/banking.ts), [staff](src/staff.ts), [family records](src/lineage.ts) and [estate customization](src/grounds.ts) define terms and progression. [Game actions](src/game.ts) apply these rules and validate saves.
 
 - `src/CellarEquipment.tsx` — shared tank purchasing and cellar expansion controls.
 - `src/PlotExpansion.tsx` — individual plot enlargement, yield forecasts, and costs.
