@@ -1,3 +1,4 @@
+import { Club } from './WineClub';
 import { Bank } from './Bank';
 import { CollectionTable } from './CollectionTable';
 import { Team } from './Team';
@@ -1140,7 +1141,7 @@ function WineCard({
 }
 export function Market({ state, dispatch, navigate }: Props) {
   const [tab, setTab] = useState<
-    'stock' | 'orders' | 'cup' | 'private' | 'history'
+    'stock' | 'orders' | 'cup' | 'private' | 'history' | 'club'
   >('stock');
   const [selected, setSelected] = useState<number | null>(null);
   const closeWine = useCallback(() => setSelected(null), []);
@@ -1184,6 +1185,12 @@ export function Market({ state, dispatch, navigate }: Props) {
             Contracts
           </button>
           <button
+            aria-current={tab === 'club' ? 'page' : undefined}
+            onClick={() => setTab('club')}
+          >
+            Club
+          </button>
+          <button
             className={tab === 'cup' ? 'active' : ''}
             aria-current={tab === 'cup' ? 'page' : undefined}
             onClick={() => setTab('cup')}
@@ -1205,7 +1212,9 @@ export function Market({ state, dispatch, navigate }: Props) {
             Wine history <span>{releaseCount(state)}</span>
           </button>
         </nav>
-        {tab === 'cup' ? (
+        {tab === 'club' ? (
+          <Club state={state} dispatch={dispatch} />
+        ) : tab === 'cup' ? (
           <AnnualCup state={state} dispatch={dispatch} />
         ) : tab === 'orders' ? (
           <Contracts state={state} dispatch={dispatch} />

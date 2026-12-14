@@ -125,15 +125,14 @@
   }
 }
 @media (max-width: 700px) {
-  .market-workspace .department-tabs:has(button:nth-child(5)) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  .market-workspace .department-tabs:has(button:nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 4px;
   }
   .market-workspace .department-tabs button {
-    grid-column: span 2;
-  }
-  .market-workspace .department-tabs button:nth-last-child(-n + 2) {
-    grid-column: span 3;
+    min-width: 0;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
   }
 }
 

@@ -1,4 +1,12 @@
 import {
+  clubSchema,
+  plans,
+  seasonEnds,
+  shipment,
+  tiers,
+  type Tier,
+} from './club';
+import {
   bankSchema,
   creditIssue,
   facilities,
@@ -550,6 +558,7 @@ export const stateSchema = z
     week: z.number().int().min(1).max(100000),
     houseIdentity: houseIdentitySchema.nullable().default(null),
     vintageJournal: vintageJournalSchema.nullable().default(null),
+    club: clubSchema.optional(),
     bank: bankSchema.optional(),
     cash: bounded(),
     finance: financeSchema.nullable().default(null),
@@ -1026,6 +1035,8 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'startClub'; tier: Tier }
+  | { type: 'shipClub'; tier: Tier; id: number }
   | { type: 'finance'; kind: Facility }
   | { type: 'settleLoan' }
   | { type: 'partner'; join: boolean }
@@ -2160,6 +2171,51 @@ export function act(current: GameState, action: Action): GameState {
   };
 
   switch (action.type) {
+    case 'startClub': {
+      if (!tiers.includes(action.tier) || s.club?.[action.tier])
+        throw new Error('Choose a new club tier.');
+      const p = plans[action.tier];
+      spend(s, p.name + ' launch', p.fee);
+      (s.club ??= {})[action.tier] = {
+        members: p.start,
+        shipped: false,
+        boxes: 0,
+        revenue: 0,
+        last: '',
+      };
+      note(s, p.name + ' opened. Send the first shipment this season.', 'good');
+      break;
+    }
+    case 'shipClub': {
+      if (!tiers.includes(action.tier)) throw new Error('Unknown club tier.');
+      const w = getWine(action.id),
+        offer = shipment(s, action.tier, w),
+        c = s.club?.[action.tier],
+        p = plans[action.tier];
+      if (!c || !offer)
+        throw new Error(
+          'Select a qualifying release with enough selling stock for this season.',
+        );
+      sellDirect(s, w, offer.count, offer.total, p.name + ' · ' + w.label);
+      c.boxes += c.members;
+      c.revenue += offer.total;
+      c.shipped = true;
+      c.last =
+        w.label +
+        ' #' +
+        w.release +
+        ' · ' +
+        c.members +
+        ' boxes · ' +
+        money(offer.total) +
+        (offer.exclusive ? ' · members only' : '') +
+        ' · +' +
+        offer.growth +
+        ' members';
+      c.members += offer.growth;
+      note(s, p.name + ' shipped. ' + c.last, 'good');
+      break;
+    }
     case 'finance': {
       if (!facilities.includes(action.kind)) throw new Error('Unknown loan.');
       const reason = creditIssue(s, action.kind);
@@ -2502,6 +2558,34 @@ export function act(current: GameState, action: Action): GameState {
           'This estate has reached the end of its calendar. Export your save to keep its history.',
         );
       s.week++;
+      for (const tier of tiers) {
+        const c = s.club?.[tier];
+        if (!c) continue;
+        const p = plans[tier];
+        if (s.week % 3 === 1) {
+          if (!c.shipped) {
+            const lost = Math.ceil(c.members / 4);
+            c.members -= lost;
+            c.last = 'Missed shipment · ' + lost + ' left';
+            note(
+              s,
+              p.name +
+                ' missed a shipment. ' +
+                lost +
+                ' left.' +
+                (c.members ? '' : ' Membership has closed.'),
+              'warning',
+            );
+            if (!c.members) delete s.club![tier];
+          }
+          c.shipped = false;
+        } else if (!c.shipped && s.week === seasonEnds(s.week))
+          note(
+            s,
+            p.name + ' is due this week. Open Wine shop → Club.',
+            'warning',
+          );
+      }
       const cup = s.cups?.[0];
       if (cup && s.week === cup.year * 12 && !cup.standings) {
         cup.standings = standings(cup);

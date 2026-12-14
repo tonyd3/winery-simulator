@@ -174,7 +174,7 @@ export const UPGRADES: Record<Upgrade, Investment> = {
     category: 'sales',
     kind: 'team',
     requires: 'tasting',
-    text: '35% more shop demand for releases at least 12 weeks old. Keep older wines in stock to benefit.',
+    text: '35% more shop demand for releases at least 12 weeks old. Three extra members per club shipment.',
   },
   exportOffice: {
     research: 'export_trade',

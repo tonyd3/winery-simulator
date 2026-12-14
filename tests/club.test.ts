@@ -1,0 +1,34 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { act, deserialize, serialize } from '../src/game.ts';
+import { stockWine } from './helpers.ts';
+import { shipment } from '../src/club.ts';
+test('club exclusives reconcile inventory and renew once per season', () => {
+  let s = act(stockWine(84, 24), { type: 'startClub', tier: 'table' });
+  const id = s.wines[0].id;
+  assert.equal(shipment(s, 'table', s.wines[0])!.exclusive, true);
+  const cash = s.cash;
+  s = act(s, { type: 'shipClub', tier: 'table', id });
+  assert.equal(s.cash, cash + 696);
+  assert.equal(s.stats.sold, 24);
+  assert.equal(s.wines[0].accounts?.sold, 24);
+  assert.equal(s.club?.table?.members, 20);
+  assert.throws(() => act(s, { type: 'shipClub', tier: 'table', id }));
+  s = act(deserialize(serialize(s)), { type: 'advance' });
+  assert.equal(s.club?.table?.shipped, false);
+  for (let i = 0; i < 3; i++) s = act(s, { type: 'advance' });
+  assert.equal(s.club?.table?.members, 15);
+});
+test('separate club tiers enforce quality, private stock and capacity', () => {
+  let s = act(stockWine(75, 100), { type: 'startClub', tier: 'reserve' });
+  const id = s.wines[0].id;
+  assert.throws(() => act(s, { type: 'shipClub', tier: 'reserve', id }));
+  s = act(s, { type: 'startClub', tier: 'table' });
+  s = act(s, { type: 'collectWine', id, bottles: 77 });
+  assert.throws(() => act(s, { type: 'shipClub', tier: 'table', id }));
+  s = act(s, { type: 'returnWine', id, bottles: 1 });
+  s.upgrades.push('tasting', 'wineClub');
+  s = act(s, { type: 'shipClub', tier: 'table', id });
+  assert.equal(s.wines[0].bottles, 76);
+  assert.equal(s.club?.table?.members, 19);
+});
