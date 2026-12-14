@@ -1,3 +1,5 @@
+import { canPromote, learners, personality, retireAt } from './staff';
+import { rivals } from './competition';
 import {
   clubSchema,
   plans,
@@ -1035,6 +1037,9 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'promote'; id: number }
+  | { type: 'mentor'; id: number; student: number }
+  | { type: 'retain'; id: number; deal: 'raise' | 'bonus' | 'leave' }
   | { type: 'startClub'; tier: Tier }
   | { type: 'shipClub'; tier: Tier; id: number }
   | { type: 'finance'; kind: Facility }
@@ -2375,6 +2380,50 @@ export function act(current: GameState, action: Action): GameState {
       note(s, person.name + ' joined as ' + person.role + '.', 'good');
       break;
     }
+    case 'promote':
+    case 'mentor':
+    case 'retain': {
+      const e = s.staff?.team.find((e) => e.id === action.id);
+      if (!s.staff || !e) throw new Error('Choose a team member.');
+      const p = people[e.id];
+      let message = '';
+      if (action.type === 'promote') {
+        if (!canPromote(s, e))
+          throw new Error('Complete the career ambition and probation first.');
+        e.promoted = true;
+        message = p.name + ' became senior ' + p.role.toLowerCase() + '.';
+      } else if (action.type === 'mentor') {
+        const student = learners(s, e).find((m) => m.id === action.student);
+        if (!student) throw new Error('Choose an eligible colleague.');
+        student.coached = true;
+        e.coachedYear = calendar(s.week).year;
+        message =
+          p.name +
+          ' mentored ' +
+          people[student.id].name +
+          ' to a new skill level.';
+      } else {
+        if (!e.offerUntil || !['raise', 'bonus', 'leave'].includes(action.deal))
+          throw new Error('No matching offer.');
+        if (action.deal === 'leave') {
+          s.staff.team = s.staff.team.filter((t) => t !== e);
+          message = p.name + ' joined another estate.';
+        } else {
+          if (action.deal === 'bonus')
+            spend(
+              s,
+              'Retention bonus · ' + p.name,
+              personality(e.id).raise * 18,
+            );
+          delete e.offerUntil;
+          e.retained = action.deal;
+          message = p.name + ' chose to stay with the house.';
+        }
+      }
+      note(s, message);
+      rememberMoment(journal, s.week, message);
+      break;
+    }
     case 'dismissStaff':
     case 'delegate': {
       const e = s.staff?.team.find((m) => m.id === action.id);
@@ -2943,6 +2992,57 @@ export function act(current: GameState, action: Action): GameState {
         }
       }
       s.operatedUpgrades = [];
+      if (s.staff) {
+        const staff = s.staff;
+        staff.team = staff.team.filter((e) => {
+          const p = people[e.id],
+            retirement = retireAt(e);
+          if (s.week >= retirement || (e.offerUntil && s.week > e.offerUntil)) {
+            const retire = s.week >= retirement;
+            if (retire)
+              (staff.retired ??= []).unshift({
+                id: e.id,
+                week: s.week,
+                tenure: s.week - e.joined,
+                promoted: !!e.promoted,
+              });
+            const text =
+              p.name +
+              (retire
+                ? ' retired after ' + (s.week - e.joined) + ' weeks.'
+                : ' accepted the rival offer.') +
+              ' The ' +
+              p.role.toLowerCase() +
+              ' position is open.';
+            note(s, text, 'warning');
+            rememberMoment(journal, s.week, text);
+            return false;
+          }
+          if (s.week === retirement - 12)
+            note(
+              s,
+              p.name + ' retires in one year. Consider mentoring a colleague.',
+              'warning',
+            );
+          if (
+            !e.promoted &&
+            !e.retained &&
+            !e.offerUntil &&
+            s.week - e.joined === personality(e.id).visit
+          ) {
+            e.offerUntil = s.week + 2;
+            note(
+              s,
+              rivals[e.id % rivals.length][0] +
+                ' made an offer to ' +
+                p.name +
+                '. Respond in Build → Team within three weeks.',
+              'warning',
+            );
+          }
+          return true;
+        });
+      }
       // Execute delegated work with exactly the manual charge and harvest path.
       const reserve = upkeep(s);
       for (const e of s.staff?.team ?? []) {

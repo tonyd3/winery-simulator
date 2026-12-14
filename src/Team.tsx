@@ -1,3 +1,5 @@
+import { canPromote, learners, personality, retireAt, salary } from './staff';
+import { rivals } from './competition';
 import { StaffPortrait } from './StaffPortrait';
 import { useState } from 'react';
 import { people, roles, candidates, payroll, level, fieldRole } from './staff';
@@ -18,6 +20,9 @@ function Person({ id, skill }: { id: number; skill: number }) {
           experience
         </span>
         <h3>{p.name}</h3>
+        <p>
+          {personality(id).name} · {personality(id).aim}
+        </p>
         <strong>
           {p.role} · Level {skill}
         </strong>
@@ -48,6 +53,91 @@ function Member({ state, dispatch, member: e }: Props & { member: Employee }) {
           {state.week - e.joined} weeks on staff ·{' '}
           {fieldRole(p.role) ? getEstate(state, e.estate).name : 'All estates'}
         </p>
+        {e.offerUntil && (
+          <div className="ledger-detail">
+            <strong>
+              Offer from {rivals[e.id % rivals.length][0]} ·{' '}
+              {e.offerUntil - state.week + 1} weeks to respond
+            </strong>
+            <p>
+              Keep {p.name} with a permanent raise or a one-time bonus. Without
+              a reply they’ll leave after the deadline.
+            </p>
+            <button
+              className="button secondary"
+              onClick={() =>
+                dispatch({ type: 'retain', id: e.id, deal: 'raise' })
+              }
+            >
+              Raise pay by {money(personality(e.id).raise)}/wk
+            </button>{' '}
+            <button
+              className="button secondary"
+              disabled={state.cash < personality(e.id).raise * 18}
+              onClick={() =>
+                dispatch({ type: 'retain', id: e.id, deal: 'bonus' })
+              }
+            >
+              Pay bonus · {money(personality(e.id).raise * 18)}
+            </button>{' '}
+            <button
+              className="text-button"
+              onClick={() =>
+                dispatch({ type: 'retain', id: e.id, deal: 'leave' })
+              }
+            >
+              Let them go
+            </button>
+          </div>
+        )}
+        <details className="ledger-detail">
+          <summary>
+            {e.promoted ? 'Senior · Mentorship' : 'Career & promotion'}
+          </summary>
+          <p>
+            Retirement in {Math.max(0, retireAt(e) - state.week)} weeks.
+            {e.coached ? ' Mentored by a colleague.' : ''}
+            {e.retained ? ' Rival offer resolved.' : ''}
+          </p>
+          {e.promoted ? (
+            <>
+              <p>
+                Mentor one less experienced colleague per year. Each employee
+                can receive one lesson worth one level, up to four.
+              </p>
+              {learners(state, e).length ? (
+                learners(state, e).map((t) => (
+                  <button
+                    key={t.id}
+                    className="button secondary"
+                    onClick={() =>
+                      dispatch({ type: 'mentor', id: e.id, student: t.id })
+                    }
+                  >
+                    Mentor {people[t.id].name}
+                  </button>
+                ))
+              ) : (
+                <p>No lesson available.</p>
+              )}
+            </>
+          ) : (
+            <>
+              <p>
+                After three weeks and meeting their ambition, promote to senior
+                for one extra level and mentoring privileges. Seniors attract no
+                new rival offers.
+              </p>
+              <button
+                className="button secondary"
+                disabled={!canPromote(state, e)}
+                onClick={() => dispatch({ type: 'promote', id: e.id })}
+              >
+                Promote · +$20/wk
+              </button>
+            </>
+          )}
+        </details>
         {fieldRole(p.role) && (
           <>
             {(['tend', 'pick'] as const).map((k) => (
@@ -84,7 +174,7 @@ function Member({ state, dispatch, member: e }: Props & { member: Employee }) {
         )}
       </div>
       <div>
-        <strong>{money(p.salary)} / week</strong>
+        <strong>{money(salary(e))} / week</strong>
         <p>{confirm ? 'Experience here will be lost.' : 'On payroll'}</p>
         {confirm && (
           <button className="text-button" onClick={() => setConfirm(false)}>
@@ -120,12 +210,24 @@ export function Team({ state, dispatch }: Props) {
           <h2>Estate team</h2>
           <p>
             Payroll {money(payroll(state))} of {money(upkeep(state))} weekly
-            upkeep. Each year on staff adds a level, up to four. One winemaker
-            and sommelier serve all estates. A vineyard manager runs the home
-            vineyard and directors run regional estates.
+            upkeep. Each year on staff adds a level up to four, or five for
+            seniors. One winemaker and sommelier serve all estates. A vineyard
+            manager runs the home vineyard and directors run regional estates.
           </p>
         </div>
       </div>
+      {!!state.staff?.retired?.length && (
+        <details className="ledger-detail">
+          <summary>Retired colleagues · {state.staff.retired.length}</summary>
+          {state.staff.retired.map((r) => (
+            <p key={r.id}>
+              {people[r.id].name} · {r.promoted ? 'Senior ' : ''}
+              {people[r.id].role} · {r.tenure} weeks · Year{' '}
+              {Math.ceil(r.week / 12)}
+            </p>
+          ))}
+        </details>
+      )}
       {team.map((e) => (
         <Member key={e.id} member={e} state={state} dispatch={dispatch} />
       ))}

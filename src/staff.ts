@@ -69,6 +69,11 @@ const employeeSchema = instructions.extend({
     .max(people.length - 1),
   estate: z.number().int().min(1).max(8),
   joined: z.number().int().min(1).max(100000),
+  promoted: z.boolean().optional(),
+  coached: z.boolean().optional(),
+  coachedYear: z.number().int().positive().max(10000).optional(),
+  offerUntil: z.number().int().positive().max(100003).optional(),
+  retained: z.enum(['raise', 'bonus']).optional(),
 });
 export type Employee = z.infer<typeof employeeSchema>;
 export const staffSchema = z
@@ -76,6 +81,23 @@ export const staffSchema = z
     seed: z.number().int().min(0).max(0xffffffff),
     search: z.number().int().min(0).max(1e9),
     team: z.array(employeeSchema).max(10),
+    retired: z
+      .array(
+        z
+          .object({
+            id: z
+              .number()
+              .int()
+              .min(0)
+              .max(people.length - 1),
+            week: z.number().int().positive().max(100000),
+            tenure: z.number().int().positive().max(100000),
+            promoted: z.boolean(),
+          })
+          .strict(),
+      )
+      .max(people.length)
+      .optional(),
   })
   .strict();
 export function fieldRole(role: Role) {
@@ -87,11 +109,20 @@ export function validStaff(
   estates: number,
 ) {
   const keys = new Set<string>();
+  const retired = new Set(staff.retired?.map((r) => r.id));
+  if (
+    retired.size !== (staff.retired?.length ?? 0) ||
+    staff.retired?.some((r) => r.week > week || r.tenure >= r.week)
+  )
+    return false;
   for (const e of staff.team) {
     const role = people[e.id]?.role;
     if (
       !role ||
       e.joined > week ||
+      retired.has(e.id) ||
+      (e.offerUntil != null &&
+        (e.offerUntil < week || e.offerUntil > week + 3 || !!e.retained)) ||
       e.estate > estates ||
       (role === 'Estate director' ? e.estate === 1 : e.estate !== 1) ||
       (!fieldRole(role) && (e.tend || e.pick))
@@ -115,15 +146,25 @@ export function candidates(s: GameState, role: Role) {
   }
   const start =
     ((Math.floor((s.week - 1) / 3) + s.staff.search) * 4) % pool.length;
-  return pool
-    .slice(start, start + 4)
-    .filter((p) => !s.staff!.team.some((e) => e.id === p.id));
+  const unavailable = new Set(
+    [...s.staff.team, ...(s.staff.retired ?? [])].map((e) => e.id),
+  );
+  return [...pool.slice(start), ...pool.slice(0, start)]
+    .filter((p) => !unavailable.has(p.id))
+    .slice(0, 4);
 }
 export function level(e: Employee, week: number) {
-  return Math.min(4, people[e.id].level + Math.floor((week - e.joined) / 12));
+  return (
+    Math.min(
+      4,
+      people[e.id].level +
+        Math.floor((week - e.joined) / 12) +
+        Number(!!e.coached),
+    ) + Number(!!e.promoted)
+  );
 }
 export const payroll = (s: GameState) =>
-  s.staff?.team.reduce((sum, e) => sum + people[e.id].salary, 0) ?? 0;
+  s.staff?.team.reduce((sum, e) => sum + salary(e), 0) ?? 0;
 export function specialty(s: GameState, role: Role, color: string, estate = 1) {
   const member = s.staff?.team.find(
     (e) =>
@@ -132,4 +173,65 @@ export function specialty(s: GameState, role: Role, color: string, estate = 1) {
       people[e.id].color === color,
   );
   return member ? level(member, s.week) : 0;
+}
+
+const temperaments = [
+  {
+    name: 'Ambitious',
+    aim: 'Help the house reach 20 Prestige',
+    eligible: (s: GameState) => s.reputation >= 20,
+    visit: 6,
+    raise: 45,
+  },
+  {
+    name: 'Perfectionist',
+    aim: 'Bottle an 80-point wine',
+    eligible: (s: GameState) => s.stats.best >= 80,
+    visit: 12,
+    raise: 35,
+  },
+  {
+    name: 'Curious',
+    aim: 'Complete three studies',
+    eligible: (s: GameState) => s.research.length >= 3,
+    visit: 9,
+    raise: 30,
+  },
+  {
+    name: 'Steadfast',
+    aim: 'Serve the house for one year',
+    eligible: () => true,
+    visit: 24,
+    raise: 15,
+  },
+];
+export const personality = (id: number) =>
+  temperaments[
+    (id * 5 + Math.floor(id / 11) + people[id].years) % temperaments.length
+  ];
+export const salary = (e: Employee) =>
+  people[e.id].salary +
+  (e.promoted ? 20 : 0) +
+  (e.retained === 'raise' ? personality(e.id).raise : 0);
+export const retireAt = (e: Employee) =>
+  e.joined + (26 - people[e.id].years) * 12;
+export function canPromote(s: GameState, e: Employee) {
+  const trait = personality(e.id);
+  return (
+    !e.promoted &&
+    trait.eligible(s) &&
+    s.week - e.joined >= (trait.name === 'Steadfast' ? 12 : 3)
+  );
+}
+export function learners(s: GameState, e: Employee) {
+  if (!e.promoted || e.coachedYear === Math.ceil(s.week / 12)) return [];
+  return (
+    s.staff?.team.filter(
+      (t) =>
+        e.id !== t.id &&
+        !t.coached &&
+        level(t, s.week) < 4 &&
+        level(t, s.week) < level(e, s.week),
+    ) ?? []
+  );
 }
