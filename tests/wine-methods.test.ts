@@ -83,3 +83,39 @@ test('special releases respect grapes, ripeness and compatibility', () => {
     /same production method/,
   );
 });
+
+test('manual and automatic transfers report the actual dessert wine yield', () => {
+  let s = harvest();
+  s = act(s, {
+    type: 'ferment',
+    id: s.grapes[0].id,
+    oak: false,
+    method: 'dessert',
+  });
+  const id = s.batches[0].id;
+  while (s.batches[0].remaining) s = act(s, { type: 'advance' });
+  const manual = act(s, { type: 'reserve', id });
+  assert.equal(volume(manual.reserves[0].components), 189000);
+  assert.match(
+    manual.log[0].text,
+    /189 L of Merlot Dessert moved into reserves/,
+  );
+
+  const weeks = s.batches[0].maturationProfile!.routes.oak.readyFrom;
+  s = act(s, {
+    type: 'age',
+    id,
+    vessel: 'oak',
+    targetWeeks: weeks,
+    autoTransfer: true,
+  });
+  for (let week = 0; week < weeks; week++)
+    s = act(deserialize(serialize(s)), { type: 'advance' });
+  assert.equal(volume(s.reserves[0].components), 189000);
+  assert.equal(s.events[0].text, manual.log[0].text);
+  assert.ok(
+    !s.events.some(
+      (e) => e.week === s.week && e.text.includes('ready to release'),
+    ),
+  );
+});

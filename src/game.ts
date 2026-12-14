@@ -2088,6 +2088,10 @@ export function act(current: GameState, action: Action): GameState {
     if (!b) throw new Error('Wine batch not found.');
     return b;
   };
+  const batchLabel = (b: Batch) =>
+    [getVariety(s, b.variety).name, methodName(b.method)]
+      .filter(Boolean)
+      .join(' ');
   const storeBatch = (b: Batch) => {
     if (b.stage === 'fermenting')
       throw new Error(
@@ -2103,6 +2107,7 @@ export function act(current: GameState, action: Action): GameState {
       : b.oak
         ? 'oak'
         : 'steel';
+    const ml = finalMl(b.liters, b.method);
     s.reserves.push({
       id: s.nextId++,
       name: `${b.method ? methodName(b.method) + ' ' : ''}${b.splitLot ? '#' + b.id + ' ' + (b.oak ? 'Oak' : 'Steel') + ' · ' : ''}${getVariety(s, b.variety).name} ${vessel === 'steel' ? 'Estate' : 'Réserve'}`.slice(
@@ -2115,7 +2120,7 @@ export function act(current: GameState, action: Action): GameState {
         {
           variety: b.variety,
           year: b.year,
-          ml: finalMl(b.liters, b.method),
+          ml,
           ...(b.method ? { method: b.method } : {}),
           ...(b.splitLot ? { splitLot: b.splitLot } : {}),
           quality: quality(b),
@@ -2148,7 +2153,7 @@ export function act(current: GameState, action: Action): GameState {
     s.batches = s.batches.filter((x) => x.id !== b.id);
     note(
       s,
-      `${b.liters} L moved into reserves. ${b.tankIds.length} tank${b.tankIds.length === 1 ? ' is' : 's are'} free for your next harvest.`,
+      `${ml / 1000} L of ${batchLabel(b)} moved into reserves. ${b.tankIds.length} tank${b.tankIds.length === 1 ? ' is' : 's are'} free for your next harvest.`,
       'good',
       action.type === 'advance',
     );
@@ -3048,14 +3053,14 @@ export function act(current: GameState, action: Action): GameState {
             b.stage = needsPlan ? 'ready' : 'aging';
             note(
               s,
-              `${getVariety(s, b.variety).name}${b.method ? ' ' + methodName(b.method) : ''} finished ${b.method || b.techniques?.length ? 'its cellar plan' : 'fermenting'}. ${needsPlan ? 'Choose a maturation plan or move it to reserves.' : 'Maturation has begun automatically; store it whenever you are ready.'}`,
+              `${batchLabel(b)} finished ${b.method || b.techniques?.length ? 'its cellar plan' : 'fermenting'}. ${needsPlan ? 'Choose a maturation plan or move it to reserves.' : 'Maturation has begun automatically; store it whenever you are ready.'}`,
               'good',
               true,
             );
           } else if (vinificationStage(b) !== previousStage) {
             note(
               s,
-              `${getVariety(s, b.variety).name}${b.method ? ' ' + methodName(b.method) : ''}: ${vinificationStage(b)} has begun. ${b.remaining} weeks until ready for reserves.`,
+              `${batchLabel(b)}: ${vinificationStage(b)} has begun. ${b.remaining} weeks until ready for reserves.`,
             );
           }
         } else if (b.stage === 'aging' || b.agingProfile !== 'varietal-v1') {
@@ -3078,29 +3083,31 @@ export function act(current: GameState, action: Action): GameState {
               b.age,
               b.oak,
             );
+            const transferDue = plan.autoTransfer && b.age >= plan.targetWeeks;
+            if (transferDue && s.reserves.length < ESTATE_LIMITS.reserves) {
+              storeBatch(b);
+              continue;
+            }
             if (b.age === current.readyFrom)
               note(
                 s,
-                `${getVariety(s, b.variety).name} is ready to release from ${VESSELS[plan.vessel].name.toLowerCase()}.`,
+                `${batchLabel(b)} is ready to release from ${plan.vessel === 'oak' ? VESSELS.oak.name : VESSELS[plan.vessel].name.toLowerCase()}.`,
                 'good',
                 true,
               );
             if (!previous.overOaked && current.overOaked)
               note(
                 s,
-                `${getVariety(s, b.variety).name}: oak is becoming dominant. Move it to reserves to stop further exposure.`,
+                `Oak is becoming dominant in ${batchLabel(b)}. Move it to reserves to stop further exposure.`,
                 'warning',
               );
-            if (plan.autoTransfer && b.age >= plan.targetWeeks) {
-              if (s.reserves.length < ESTATE_LIMITS.reserves) storeBatch(b);
-              else {
-                plan.autoTransfer = false;
-                note(
-                  s,
-                  `${getVariety(s, b.variety).name} could not move to reserves: all 256 spaces are full. Its automatic transfer has stopped; free a space and transfer it manually. Aging continues in its vessels.`,
-                  'warning',
-                );
-              }
+            if (transferDue) {
+              plan.autoTransfer = false;
+              note(
+                s,
+                `${batchLabel(b)} could not move to reserves: all 256 spaces are full. Its automatic transfer has stopped; free a space and transfer it manually. Aging continues in its vessels.`,
+                'warning',
+              );
             }
           } else if (b.age < 8) {
             b.stage = 'aging';
