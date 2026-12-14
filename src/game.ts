@@ -3197,7 +3197,13 @@ export function act(current: GameState, action: Action): GameState {
       if (s.benefit && s.week > s.benefit.through) delete s.benefit;
       if (s.cash < bill) {
         s.bankruptcy = { week: s.week, bill, unpaid: bill - s.cash };
-        if (s.cash > 0) transaction(s, 'Final estate upkeep payment', -s.cash);
+        // Settle upkeep and interest first. Only the remaining cash repays principal.
+        const principal = s.bank?.loan ? terms(s.bank.loan.kind).principal : 0;
+        const operating = Math.min(s.cash, bill - principal);
+        if (operating > 0)
+          transaction(s, 'Final estate upkeep payment', -operating);
+        if (s.cash > 0)
+          transaction(s, 'Final loan principal payment', -s.cash, 'financing');
         note(
           s,
           `Bankruptcy: unable to pay ${money(s.bankruptcy.unpaid)} of the ${money(bill)} weekly upkeep. This estate has closed.`,

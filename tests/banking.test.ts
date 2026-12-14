@@ -41,3 +41,14 @@ test('partner gets a share of actual shop sales until buyout', () => {
   assert.equal(s.bank!.distributions, Math.round(s.stats.revenue * 0.1));
   assert.equal(act(s, { type: 'partner', join: false }).bank?.partner, false);
 });
+
+test('partial final payments separate loan principal from operating expenses', () => {
+  const s = act(newGame(), { type: 'finance', kind: 'working' });
+  s.cash = 300;
+  const end = deserialize(serialize(act(s, { type: 'advance' })));
+  assert.equal(end.bankruptcy?.unpaid, 135);
+  assert.equal(end.cash, 0);
+  assert.equal(end.finance?.totals.operating, 18500);
+  assert.equal(end.finance?.totals.financing, (6000 - 115) * 100);
+  assert.equal(end.ledger[0].amount, -115);
+});
