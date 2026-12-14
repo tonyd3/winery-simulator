@@ -1,0 +1,56 @@
+.family {
+  overflow-wrap: anywhere;
+}
+.family-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.family-heading .house-crest {
+  width: 68px;
+  height: 72px;
+  flex-shrink: 0;
+}
+.family h2,
+.family h3 {
+  font: 450 27px/1.25 var(--serif);
+  margin: 4px 0;
+}
+.family h3 {
+  font-size: 22px;
+}
+.family p {
+  line-height: 1.65;
+  color: var(--muted);
+  margin: 8px 0;
+}
+.succession-fields {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+}
+.succession-fields label {
+  flex: 1 1 240px;
+  max-width: 100%;
+}
+.family-history {
+  margin-top: 28px;
+}
+.family-history figure {
+  margin: 0;
+  text-align: center;
+}
+.family-history .bottle-presentation {
+  width: 82px;
+  height: 140px;
+  margin: auto;
+}
+.family-history figcaption {
+  font-size: 13px;
+}
+.family-history blockquote {
+  color: var(--wine);
+  font: italic 400 19px/1.5 var(--serif);
+  margin: 14px 0;
+}

@@ -1,4 +1,17 @@
 import {
+  familySchema,
+  personName,
+  paths,
+  curriculum,
+  totals,
+  results,
+  validFamily,
+  lesson,
+  handoverReady,
+  type Path,
+} from './lineage';
+import { keepsake } from './vintageJournal';
+import {
   routes,
   methodSchema,
   methodName,
@@ -493,6 +506,7 @@ export const stateSchema = z
   .object({
     version: z.literal(6),
     auctionYear: integer(10000).min(1).optional(),
+    family: familySchema.optional(),
     staff: staffSchema.optional(),
     cups: z.array(entrySchema).max(10000).optional(),
     signature: signatureSchema.optional(),
@@ -716,6 +730,7 @@ export const stateSchema = z
         ))
     )
       fail('Invalid cup history.');
+    if (!validFamily(s)) fail('Invalid family records.');
     if (s.staff && !validStaff(s.staff, s.week, s.estates.length))
       fail('Invalid staffing assignments.');
     if (s.auctionYear && s.auctionYear > calendar(s.week).year)
@@ -1090,6 +1105,9 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'nominate'; founder?: string; name: string }
+  | { type: 'lesson'; path: Path }
+  | { type: 'handover'; path: Path; wine?: number; note: string }
   | { type: 'buyMethod'; method: Method }
   | { type: 'renovate'; estate: number; decor: Decor }
   | { type: 'reply'; index: number; option: number; wine?: number }
@@ -1660,6 +1678,7 @@ function demandOutlook(wine: Wine, s: GameState) {
         (1 + wineBenefits(wine).demand) *
         investmentDemand(wine, s) *
         styleDemand(s, wine) *
+        (s.family?.head.specialty === 'trade' ? 1.15 : 1) *
         (hasBenefit(s, 'press') ? 1.3 : 1) *
         (1 +
           0.07 *
@@ -1789,6 +1808,7 @@ export const harvestQuality = (s: GameState, p: Plot) =>
           vintageWeatherQuality(s.week, getLand(s, p.id).region) +
           harvestInvestmentEffects(s, p).quality +
           vineStage(p).quality +
+          (s.family?.head.specialty === 'vineyard' ? 2 : 0) +
           (hasBenefit(s, 'field') ? 3 : 0) +
           specialty(
             s,
@@ -2327,6 +2347,78 @@ export function act(current: GameState, action: Action): GameState {
       note(s, p.name + ' shipped. ' + c.last, 'good');
       break;
     }
+    case 'nominate': {
+      if (s.family?.heir)
+        throw new Error('A successor is already in training.');
+      const name = personName.parse(action.name);
+      s.family ??= {
+        head: { name: personName.parse(action.founder), since: s.week },
+        start: totals(s),
+        history: [],
+      };
+      if (name.toLowerCase() === s.family.head.name.toLowerCase())
+        throw new Error('Choose a distinct name for the successor.');
+      s.family.heir = { name, week: s.week, start: totals(s), lessons: [] };
+      const text = name + ' began training with ' + s.family.head.name + '.';
+      note(s, text, 'good');
+      rememberMoment(journal, s.week, text);
+      break;
+    }
+    case 'lesson': {
+      const l = lesson(s, action.path);
+      if (l.issue) throw new Error(l.issue);
+      if (l.price)
+        spend(s, curriculum[action.path].label + ' apprenticeship', l.price);
+      const a = s.family!.heir!;
+      a.lessons.push({ path: action.path, week: s.week, mentor: l.mentor });
+      const text =
+        a.name +
+        ' studied ' +
+        curriculum[action.path].label.toLowerCase() +
+        ' with ' +
+        l.mentor +
+        '.';
+      note(s, text, 'good');
+      rememberMoment(journal, s.week, text);
+      break;
+    }
+    case 'handover': {
+      const f = s.family,
+        a = f?.heir;
+      if (!f || !a || !handoverReady(s) || !paths.includes(action.path))
+        throw new Error('Complete all three lessons and return in winter.');
+      if (typeof action.note !== 'string' || action.note.trim().length > 200)
+        throw new Error('Use up to 200 characters.');
+      const wine = action.wine !== undefined ? getWine(action.wine) : undefined;
+      f.history.push({
+        ...f.head,
+        until: s.week,
+        successor: a,
+        note: action.note.trim(),
+        results: results(s),
+        ...(wine
+          ? {
+              bottle: keepsake(
+                wine,
+                getVariety(s, wine.variety).wineType === 'White',
+              ),
+            }
+          : {}),
+      });
+      const text =
+        f.head.name +
+        ' handed the house to ' +
+        a.name +
+        ' · ' +
+        curriculum[action.path].label +
+        '.';
+      f.head = { name: a.name, specialty: action.path, since: s.week };
+      f.start = totals(s);
+      delete f.heir;
+      note(s, text, 'good');
+      rememberMoment(journal, s.week, text);
+      break;
+    }
     case 'renovate': {
       const estate = getEstate(s);
       if (estate.id !== action.estate)
@@ -2833,6 +2925,13 @@ export function act(current: GameState, action: Action): GameState {
         );
       }
       const date = calendar(s.week);
+      if (date.week === 10 && handoverReady(s))
+        note(
+          s,
+          'Your successor is ready. Visit Journal → Family this winter to hand over the estate.',
+          'good',
+          true,
+        );
       if (date.week === 7)
         for (const estate of s.estates) {
           if (
@@ -3611,6 +3710,7 @@ export function act(current: GameState, action: Action): GameState {
         quality: Math.min(
           100,
           g.quality +
+            (s.family?.head.specialty === 'cellar' ? 2 : 0) +
             specialty(s, 'Winemaker', getVariety(s, g.variety).wineType) +
             (upgradeActive(s, 'lab') ? CELLAR_QUALITY.temperatureControl : 0),
         ),

@@ -1,3 +1,4 @@
+import { Family } from './Family';
 import { methodName, finalMl } from './wineMethods';
 import { Club } from './WineClub';
 import { Bank } from './Bank';
@@ -1447,7 +1448,9 @@ export function Improvements({
   );
 }
 export function Journal(props: Props) {
-  const [tab, setTab] = useState<'book' | 'accounts' | 'bank'>('book');
+  const [tab, setTab] = useState<'book' | 'accounts' | 'bank' | 'family'>(
+    'book',
+  );
   return (
     <div className="journal-workspace">
       <nav className="department-tabs" aria-label="Journal views">
@@ -1471,8 +1474,16 @@ export function Journal(props: Props) {
         >
           Bank
         </button>
+        <button
+          aria-current={tab === 'family' ? 'page' : undefined}
+          onClick={() => setTab('family')}
+        >
+          Family
+        </button>
       </nav>
-      {tab === 'bank' ? (
+      {tab === 'family' ? (
+        <Family state={props.state} dispatch={props.dispatch} />
+      ) : tab === 'bank' ? (
         <Bank state={props.state} dispatch={props.dispatch} />
       ) : tab === 'book' ? (
         <VintageBook state={props.state} dispatch={props.dispatch} />

@@ -6,7 +6,7 @@ import { seasonSchema } from './vintageClimate';
 
 const count = z.number().int().min(0).max(1e12);
 const year = z.number().int().min(1).max(10000);
-const keepsakeSchema = z
+export const keepsakeSchema = z
   .object({
     id: count,
     name: z.string().max(40),
@@ -86,6 +86,12 @@ export function rememberRelease(
   white: boolean,
 ) {
   const chapter = journalChapter(journal, yearAt(wine.bottled));
+  chapter.releases++;
+  chapter.bottles += wine.produced ?? 0;
+  chapter.keepsakes.push(keepsake(wine, white));
+  chapter.keepsakes = chapter.keepsakes.slice(-6);
+}
+export function keepsake(wine: Wine, white: boolean) {
   const years = [...new Set(wine.components.map((part) => part.year))].sort(
     (a, b) => a - b,
   );
@@ -93,9 +99,7 @@ export function rememberRelease(
     years.length > 6
       ? `${years.length} vintages · Years ${years[0]}–${years.at(-1)}`
       : vintage(wine.components);
-  chapter.releases++;
-  chapter.bottles += wine.produced ?? 0;
-  chapter.keepsakes.push({
+  return {
     id: wine.id,
     name: wine.label,
     estate: wine.estate,
@@ -106,8 +110,7 @@ export function rememberRelease(
     design: structuredClone(wine.design),
     white,
     aromas: wine.tasting?.aromas.slice(0, 8) ?? [],
-  });
-  chapter.keepsakes = chapter.keepsakes.slice(-6);
+  };
 }
 
 export function rememberMoment(
