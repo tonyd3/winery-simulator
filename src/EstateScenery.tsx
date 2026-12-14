@@ -414,6 +414,7 @@ export function EstateTree({
 }
 
 export function RegionalBuilding({
+  customRoof,
   region,
   x,
   y,
@@ -423,15 +424,17 @@ export function RegionalBuilding({
   region: RegionId;
   x: number;
   y: number;
+  customRoof?: string;
   small?: boolean;
   winter?: boolean;
 }) {
   const roof =
-    region === 'bordeaux' || region === 'mosel'
+    customRoof ??
+    (region === 'bordeaux' || region === 'mosel'
       ? '#395867'
       : region === 'barossa'
         ? '#8d9a91'
-        : '#b84e32';
+        : '#b84e32');
   if (small) {
     return (
       <g transform={`translate(${x} ${y})`} aria-hidden="true">
@@ -471,7 +474,10 @@ export function RegionalBuilding({
           <path d="M-81-42V-73L8-26V16Z" fill="#cbae89" />
           <path d="M8-26 83-66V-27L8 16Z" fill="#b59475" />
           <path d="M-85-76-11-115 86-70 9-25Z" fill="#e5d3af" />
-          <path d="M-70-73-12-101 70-68 10-39Z" fill="#c9b38a" />
+          <path
+            d="M-70-73-12-101 70-68 10-39Z"
+            fill={customRoof ?? '#c9b38a'}
+          />
           <path
             d="M-85-76v-10L9-35v10L86-70v-10"
             fill="none"
@@ -498,7 +504,10 @@ export function RegionalBuilding({
         <g strokeLinejoin="round">
           <path d="M-79-14V-72L-35-105L10-28V31Z" fill="#bf633d" />
           <path d="M10-28L87-69V-11L10 31Z" fill="#904630" />
-          <path d="M-35-105L42-146L96-71L10-24Z" fill="#415550" />
+          <path
+            d="M-35-105L42-146L96-71L10-24Z"
+            fill={customRoof ?? '#415550'}
+          />
           <path
             d="M-23-98L43-133M-13-82L54-118M-2-66L66-102M8-50L78-86"
             stroke="#64776a"
@@ -563,14 +572,20 @@ export function RegionalBuilding({
             <>
               <path d="M-75-25v-64l24-14 25 14v76Z" fill="#ffe8ac" />
               <path d="M-49-72-26-87V-13L-49-18Z" fill="#daa964" />
-              <path d="M-81-87-53-136-20-87-49-70Z" fill="#405d6a" />
+              <path
+                d="M-81-87-53-136-20-87-49-70Z"
+                fill={customRoof ?? '#405d6a'}
+              />
               <path
                 d="M-53-136-20-87-49-70ZM-28-109 1-117 47-92 18-84Z"
                 fill={winter ? '#ffdb78' : '#274554'}
               />
               <path d="M56-8v-69l22-12 21 12v58Z" fill="#d9ac69" />
               <path d="M56-8V-77L78-62V-13Z" fill="#ffdf9d" />
-              <path d="M50-77 78-122 105-77 78-62Z" fill="#314c59" />
+              <path
+                d="M50-77 78-122 105-77 78-62Z"
+                fill={customRoof ?? '#314c59'}
+              />
               <path d="M50-77 78-122V-62Z" fill="#4c6873" />
               <path d="M-13-90v-21l12-6 12 6v31Z" fill="#ebc282" />
               <path d="M-17-110-1-120 16-110 0-100Z" fill="#fff2c2" />

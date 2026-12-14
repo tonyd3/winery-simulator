@@ -1,3 +1,4 @@
+import { roofInks } from './grounds';
 import { calendar, getEstate, estatePlots } from './game';
 import type { GameState } from './game';
 import { hospitalityForecast } from './investments';
@@ -93,15 +94,24 @@ export function Manor({ state }: { state: GameState }) {
         estate.districts > 1 ||
         estatePlots(state).filter((p) => p.owned).length >= 5,
     );
-  const roof = ['bordeaux', 'mosel', 'napa'].includes(estate.region)
-    ? '#40586a'
-    : '#ad5536';
+  const custom = roofInks[estate.decor?.roof ?? 0];
+  const roof =
+    custom ??
+    (['bordeaux', 'mosel', 'napa'].includes(estate.region)
+      ? '#40586a'
+      : '#ad5536');
   return (
     <g data-manor={level}>
       {level > 0 && <Lodge x={416} y={102} roof={roof} winter={winter} />}
       {level > 1 && <Lodge x={540} y={100} roof={roof} winter={winter} />}
       <g transform={`translate(475 129) scale(${[0.78, 0.9, 1][level]})`}>
-        <RegionalBuilding region={estate.region} x={0} y={0} winter={winter} />
+        <RegionalBuilding
+          customRoof={custom}
+          region={estate.region}
+          x={0}
+          y={0}
+          winter={winter}
+        />
         {winter && (
           <ellipse
             cy="-23"

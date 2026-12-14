@@ -1,3 +1,4 @@
+import { Garden, GatePosts } from './Garden';
 import { PickingCrew, Manor, VisitorGrounds } from './EstateLife';
 import {
   EstateTerrain,
@@ -123,7 +124,9 @@ export default function EstateMap({
   selected,
   onSelect,
   onCellar,
+  preview = false,
 }: {
+  preview?: boolean;
   state: GameState;
   selected: number;
   onSelect: (id: number) => void;
@@ -200,6 +203,7 @@ export default function EstateMap({
               />
             ))}
           </g>
+          <Garden decor={estate.decor} />
           {[6, 4, 1, 3, 2, 5].map((local) => {
             const id = plotId(estate.id, district, local);
             const p = state.plots.find((p) => p.id === id)!;
@@ -223,7 +227,7 @@ export default function EstateMap({
                 key={id}
                 transform={`translate(${l.x} ${l.y})`}
                 role="button"
-                tabIndex={0}
+                tabIndex={preview ? undefined : 0}
                 aria-label={`${l.name}, ${p.owned ? (grape?.name ?? 'empty parcel') : 'available to buy'}${ready ? ', ready to harvest' : ''}${p.expansions ? `, expanded to ${l.area} hectares` : ''}`}
                 aria-pressed={active}
                 onClick={() => onSelect(id)}
@@ -370,7 +374,7 @@ export default function EstateMap({
           })}
           <g
             role="button"
-            tabIndex={0}
+            tabIndex={preview ? undefined : 0}
             aria-label="Open the winery cellar"
             onClick={onCellar}
             onKeyDown={(e) => {
@@ -425,6 +429,7 @@ export default function EstateMap({
             scale={0.78}
           />
           <g className="estate-gate" aria-hidden="true" pointerEvents="none">
+            <GatePosts gate={estate.decor?.gate} />
             <path d="M-105-22v40M105-22v40" stroke="#99815e" strokeWidth="5" />
             <rect
               x="-116"
@@ -432,7 +437,9 @@ export default function EstateMap({
               width="232"
               height="38"
               rx="9"
-              fill="var(--forest)"
+              fill={
+                ['var(--forest)', '#854035', '#273644'][estate.decor?.gate ?? 0]
+              }
               stroke="var(--gold)"
               strokeWidth="2"
             />
@@ -530,43 +537,49 @@ export default function EstateMap({
           </g>
         </g>
       </svg>
-      <div className="map-legend">
-        <span>
-          <i className="legend-owned" />
-          Your land
-        </span>
-        <span>
-          <i className="legend-available" />
-          Available land
-        </span>
-        <span className="map-hint">Click a parcel to make it your own.</span>
-      </div>
-      <div className="map-controls">
-        <button
-          aria-label="Zoom out"
-          disabled={zoom <= 0.8}
-          onClick={() => setZoom((z) => Math.max(0.8, z - 0.15))}
-        >
-          <Minus size={15} />
-        </button>
-        <button aria-label="Reset map zoom" onClick={() => setZoom(1)}>
-          <Maximize2 size={14} />
-        </button>
-        <button
-          aria-label="Zoom in"
-          disabled={zoom >= 1.45}
-          onClick={() => setZoom((z) => Math.min(1.45, z + 0.15))}
-        >
-          <Plus size={15} />
-        </button>
-      </div>
-      <div className="compass">
-        <span>N</span>
-        <svg viewBox="0 0 30 36" width="27">
-          <path d="M15 0 24 30 15 23 6 30Z" fill="#748565" />
-          <path d="M15 0V23L6 30Z" fill="#a8b291" />
-        </svg>
-      </div>
+      {!preview && (
+        <>
+          <div className="map-legend">
+            <span>
+              <i className="legend-owned" />
+              Your land
+            </span>
+            <span>
+              <i className="legend-available" />
+              Available land
+            </span>
+            <span className="map-hint">
+              Click a parcel to make it your own.
+            </span>
+          </div>
+          <div className="map-controls">
+            <button
+              aria-label="Zoom out"
+              disabled={zoom <= 0.8}
+              onClick={() => setZoom((z) => Math.max(0.8, z - 0.15))}
+            >
+              <Minus size={15} />
+            </button>
+            <button aria-label="Reset map zoom" onClick={() => setZoom(1)}>
+              <Maximize2 size={14} />
+            </button>
+            <button
+              aria-label="Zoom in"
+              disabled={zoom >= 1.45}
+              onClick={() => setZoom((z) => Math.min(1.45, z + 0.15))}
+            >
+              <Plus size={15} />
+            </button>
+          </div>
+          <div className="compass">
+            <span>N</span>
+            <svg viewBox="0 0 30 36" width="27">
+              <path d="M15 0 24 30 15 23 6 30Z" fill="#748565" />
+              <path d="M15 0V23L6 30Z" fill="#a8b291" />
+            </svg>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { GroundsEditor } from './GroundsEditor';
 import { Invitation } from './Invitation';
 import type { ResearchId } from './catalog';
 import { HouseCrest } from './HouseCrest';
@@ -154,7 +155,7 @@ export default function App() {
   const [buildLand, setBuildLand] = useState(false);
   const [speed, setSpeed] = useState(0);
   const [modal, setModal] = useState<
-    'help' | 'settings' | 'prestige' | 'identity' | null
+    'help' | 'settings' | 'prestige' | 'identity' | 'grounds' | null
   >(null);
   const modalTrigger = useRef<HTMLButtonElement | null>(null);
   const identityTrigger = useRef<HTMLButtonElement | null>(null);
@@ -821,6 +822,15 @@ export default function App() {
                     navigate('improvements');
                   }}
                 >
+                  <button
+                    className="text-button"
+                    onClick={(e) => {
+                      modalTrigger.current = e.currentTarget;
+                      setModal('grounds');
+                    }}
+                  >
+                    Customize <Pencil size={14} />
+                  </button>
                   <FieldworkActions state={state} dispatch={dispatch} />
                 </EstateToolbar>
                 <div className="estate-workspace">
@@ -984,6 +994,16 @@ export default function App() {
             navigate('market');
           }}
         />
+      )}
+      {modal === 'grounds' && (
+        <Modal title="Estate grounds" onClose={closeModal}>
+          <GroundsEditor
+            selected={selected}
+            state={state}
+            dispatch={dispatch}
+            onClose={closeModal}
+          />
+        </Modal>
       )}
       {modal === 'identity' && (
         <Modal title="House identity" onClose={closeModal}>

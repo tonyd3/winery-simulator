@@ -1,3 +1,4 @@
+import { decorSchema, original, renovation, type Decor } from './grounds';
 import {
   letters,
   invitationSchema,
@@ -517,6 +518,7 @@ export const stateSchema = z
             id: z.number().int().min(1).max(8),
             name: z.string().trim().min(1).max(32),
             region: z.enum(REGION_IDS),
+            decor: decorSchema.optional(),
             districts: z.number().int().min(1).max(4),
             founded: integer(10000).min(1),
           })
@@ -1057,6 +1059,7 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'renovate'; estate: number; decor: Decor }
   | { type: 'reply'; index: number; option: number; wine?: number }
   | { type: 'promote'; id: number }
   | { type: 'mentor'; id: number; student: number }
@@ -2290,6 +2293,17 @@ export function act(current: GameState, action: Action): GameState {
         ' members';
       c.members += offer.growth;
       note(s, p.name + ' shipped. ' + c.last, 'good');
+      break;
+    }
+    case 'renovate': {
+      const estate = getEstate(s);
+      if (estate.id !== action.estate)
+        throw new Error('Return to the selected estate.');
+      const plan = decorSchema.parse(action.decor);
+      const charge = renovation(estate.decor ?? original, plan);
+      if (charge) debit(s, 'Grounds · ' + estate.name, charge, true);
+      estate.decor = plan;
+      note(s, estate.name + ' grounds updated.', 'good');
       break;
     }
     case 'finance': {
