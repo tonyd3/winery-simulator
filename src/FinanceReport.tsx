@@ -31,8 +31,10 @@ export function FinanceReport({ state }: { state: GameState }) {
         <p>
           Income minus operating payments shows your cash operating surplus.
           Land, vines, research and equipment are investments; net cash includes
-          those purchases. Starting capital is excluded. This is a cash report,
-          so supplies count when paid and unsold wine is not income.
+          those purchases. Principal and partner payments appear under
+          financing. Interest counts as operating expense. Starting capital is
+          excluded. This is a cash report, so supplies count when paid and
+          unsold wine is not income.
         </p>
         {finance ? (
           <>
@@ -45,11 +47,13 @@ export function FinanceReport({ state }: { state: GameState }) {
               <strong>Since tracking began:</strong> income{' '}
               {amount(finance.totals.income)} · operating payments{' '}
               {amount(finance.totals.operating)} · investments{' '}
-              {amount(finance.totals.investment)} · net cash{' '}
+              {amount(finance.totals.investment)} · net financing{' '}
+              {amount(finance.totals.financing ?? 0)} · net cash{' '}
               {amount(
                 finance.totals.income -
                   finance.totals.operating -
-                  finance.totals.investment,
+                  finance.totals.investment +
+                  (finance.totals.financing ?? 0),
               )}
               .
             </p>
@@ -67,6 +71,7 @@ export function FinanceReport({ state }: { state: GameState }) {
                     <th>Operating payments</th>
                     <th>Operating surplus</th>
                     <th>Investments</th>
+                    <th>Net financing</th>
                     <th>Net cash</th>
                   </tr>
                 </thead>
@@ -85,8 +90,14 @@ export function FinanceReport({ state }: { state: GameState }) {
                       <td>{amount(row.operating)}</td>
                       <td>{amount(row.income - row.operating)}</td>
                       <td>{amount(row.investment)}</td>
+                      <td>{amount(row.financing ?? 0)}</td>
                       <td>
-                        {amount(row.income - row.operating - row.investment)}
+                        {amount(
+                          row.income -
+                            row.operating -
+                            row.investment +
+                            (row.financing ?? 0),
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -8,6 +8,7 @@ const totalsSchema = z
     income: centsSchema,
     operating: centsSchema,
     investment: centsSchema,
+    financing: z.number().int().min(-1e14).max(1e14).optional(),
   })
   .strict();
 export const financeSchema = z
@@ -58,12 +59,21 @@ export function startFinance(
     seasons: [],
   };
 }
-export function recordCash(s: GameState, amount: number, investment = false) {
+export function recordCash(
+  s: GameState,
+  amount: number,
+  investment: boolean | 'financing' = false,
+) {
   const finance = (s.finance ??= startFinance(s.week, s.cash));
   const season = Math.floor((s.week - 1) / 3);
   if (finance.seasons[0]?.season !== season) {
     finance.seasons.unshift({ season, ...emptyTotals() });
     finance.seasons = finance.seasons.slice(0, 40);
+  }
+  if (investment === 'financing') {
+    for (const row of [finance.totals, finance.seasons[0]])
+      row.financing = (row.financing ?? 0) + Math.round(amount * 100);
+    return;
   }
   const category =
     amount >= 0 ? 'income' : investment ? 'investment' : 'operating';

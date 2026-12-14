@@ -1,3 +1,12 @@
+import {
+  bankSchema,
+  creditIssue,
+  facilities,
+  partnerTerms,
+  terms,
+  weeklyPayment,
+  type Facility,
+} from './banking';
 import { bid, flightIssue } from './collection';
 import {
   staffSchema,
@@ -541,6 +550,7 @@ export const stateSchema = z
     week: z.number().int().min(1).max(100000),
     houseIdentity: houseIdentitySchema.nullable().default(null),
     vintageJournal: vintageJournalSchema.nullable().default(null),
+    bank: bankSchema.optional(),
     cash: bounded(),
     finance: financeSchema.nullable().default(null),
     kitCostCents: centsSchema.nullable().default(null),
@@ -1016,6 +1026,9 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'finance'; kind: Facility }
+  | { type: 'settleLoan' }
+  | { type: 'partner'; join: boolean }
   | { type: 'openFlight'; ids: number[]; occasion?: string }
   | { type: 'auction'; id: number }
   | { type: 'openHiring'; seed: number }
@@ -1498,6 +1511,7 @@ export const upkeep = (s: GameState) =>
     .reduce((n, p) => n + 25 + (p.expansions ?? 0) * PLOT_EXPANSION.upkeep, 0) +
   investmentUpkeep(s) +
   payroll(s) +
+  weeklyPayment(s) +
   s.cellar.expansions * 15 +
   (s.estates.length - 1) * 100 +
   s.estates.reduce((n, e) => n + (e.districts - 1) * 35, 0);
@@ -1814,7 +1828,7 @@ function transaction(
   s: GameState,
   label: string,
   amount: number,
-  investment = false,
+  investment: boolean | 'financing' = false,
 ) {
   recordCash(s, amount, investment);
   s.cash += amount;
@@ -2146,6 +2160,70 @@ export function act(current: GameState, action: Action): GameState {
   };
 
   switch (action.type) {
+    case 'finance': {
+      if (!facilities.includes(action.kind)) throw new Error('Unknown loan.');
+      const reason = creditIssue(s, action.kind);
+      if (reason) throw new Error(reason);
+      const o = terms(action.kind);
+      const bank = (s.bank ??= {
+        loan: null,
+        partner: false,
+        distributions: 0,
+      });
+      bank.loan = { kind: action.kind, left: o.weeks };
+      transaction(s, o.name, o.amount, 'financing');
+      if (action.kind === 'equipment') {
+        debit(s, 'Financed 150 L tank', o.amount, true);
+        s.cellar.tanks.push({ id: s.cellar.tanks.length + 1, capacity: 150 });
+      }
+      note(
+        s,
+        o.name +
+          ' signed. ' +
+          money(o.payment) +
+          ' due each week for ' +
+          o.weeks +
+          ' weeks.',
+        'good',
+      );
+      break;
+    }
+    case 'settleLoan': {
+      const loan = s.bank?.loan;
+      if (!loan) throw new Error('No open loan.');
+      const cost = terms(loan.kind).principal * loan.left;
+      if (s.cash < cost) throw new Error('Insufficient cash to settle.');
+      transaction(s, 'Early loan repayment', -cost, 'financing');
+      s.bank!.loan = null;
+      note(s, 'Loan repaid. Remaining interest waived.', 'good');
+      break;
+    }
+    case 'partner': {
+      const bank = (s.bank ??= {
+        loan: null,
+        partner: false,
+        distributions: 0,
+      });
+      if (typeof action.join !== 'boolean' || bank.partner === action.join)
+        throw new Error('Check the current partnership.');
+      if (!action.join && s.cash < partnerTerms.buyout)
+        throw new Error('Insufficient cash for the buyout.');
+      bank.partner = action.join;
+      transaction(
+        s,
+        action.join ? 'Investment capital' : 'Partner buyout',
+        action.join ? partnerTerms.capital : -partnerTerms.buyout,
+        'financing',
+      );
+      note(
+        s,
+        action.join
+          ? 'A silent partner has joined the house.'
+          : 'Your house is independent again.',
+        'good',
+      );
+      break;
+    }
     case 'openFlight': {
       const wines = action.ids.map(getWine);
       const problem = flightIssue(wines);
@@ -2752,6 +2830,12 @@ export function act(current: GameState, action: Action): GameState {
         transaction(s, 'Hospitality income', visitors.revenue);
         s.stats.revenue += visitors.revenue;
       }
+      if (s.bank?.partner && sales) {
+        const share = Math.round((sales * partnerTerms.percent) / 100);
+        s.bank.distributions += share;
+        if (share)
+          transaction(s, 'Partner share of shop sales', -share, 'financing');
+      }
       const bill = upkeep(s);
       if (s.cash < bill) {
         s.bankruptcy = { week: s.week, bill, unpaid: bill - s.cash };
@@ -2763,7 +2847,17 @@ export function act(current: GameState, action: Action): GameState {
         );
         break;
       }
-      transaction(s, 'Weekly estate upkeep', -bill);
+      transaction(s, 'Weekly estate upkeep', -(bill - weeklyPayment(s)));
+      if (s.bank?.loan) {
+        const loan = s.bank.loan;
+        const o = terms(loan.kind);
+        transaction(s, o.name + ' · principal', -o.principal, 'financing');
+        transaction(s, o.name + ' · interest', -o.interest);
+        if (!--loan.left) {
+          s.bank.loan = null;
+          note(s, o.name + ' repaid in full.', 'good', true);
+        }
+      }
       s.operatedUpgrades = [];
       // Execute delegated work with exactly the manual charge and harvest path.
       const reserve = upkeep(s);

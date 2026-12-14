@@ -1,3 +1,4 @@
+import { Bank } from './Bank';
 import { CollectionTable } from './CollectionTable';
 import { Team } from './Team';
 import { AnnualCup } from './AnnualCup';
@@ -1424,7 +1425,7 @@ export function Improvements({
   );
 }
 export function Journal(props: Props) {
-  const [tab, setTab] = useState<'book' | 'accounts'>('book');
+  const [tab, setTab] = useState<'book' | 'accounts' | 'bank'>('book');
   return (
     <div className="journal-workspace">
       <nav className="department-tabs" aria-label="Journal views">
@@ -1442,8 +1443,16 @@ export function Journal(props: Props) {
         >
           Accounts & events
         </button>
+        <button
+          aria-current={tab === 'bank' ? 'page' : undefined}
+          onClick={() => setTab('bank')}
+        >
+          Bank
+        </button>
       </nav>
-      {tab === 'book' ? (
+      {tab === 'bank' ? (
+        <Bank state={props.state} dispatch={props.dispatch} />
+      ) : tab === 'book' ? (
         <VintageBook state={props.state} dispatch={props.dispatch} />
       ) : (
         <JournalAccounts {...props} />
