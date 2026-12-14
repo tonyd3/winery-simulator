@@ -1,3 +1,4 @@
+import { Invitation } from './Invitation';
 import type { ResearchId } from './catalog';
 import { HouseCrest } from './HouseCrest';
 import { IdentityEditor } from './IdentityEditor';
@@ -236,7 +237,13 @@ export default function App() {
         }
         if (['advance', 'collectWine', 'returnWine'].includes(action.type))
           setToast(null);
-        if (next.bankruptcy || next.pendingEvents > 0) setSpeed(0);
+        if (
+          next.bankruptcy ||
+          next.pendingEvents > 0 ||
+          (action.type === 'advance' &&
+            next.invitation?.expires === next.week + 2)
+        )
+          setSpeed(0);
         if (
           action.type !== 'acknowledgeEvents' &&
           action.type !== 'bottle' &&
@@ -795,6 +802,7 @@ export default function App() {
               </button>
             </section>
           )}
+          <Invitation state={state} dispatch={dispatch} />
           <div key={view} className="view-content">
             <ResearchNotices
               state={state}

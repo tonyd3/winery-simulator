@@ -1,3 +1,11 @@
+import {
+  letters,
+  invitationSchema,
+  benefitSchema,
+  incoming,
+  hasBenefit,
+  rewards,
+} from './invitations';
 import { canPromote, learners, personality, retireAt } from './staff';
 import { rivals } from './competition';
 import {
@@ -560,6 +568,8 @@ export const stateSchema = z
     week: z.number().int().min(1).max(100000),
     houseIdentity: houseIdentitySchema.nullable().default(null),
     vintageJournal: vintageJournalSchema.nullable().default(null),
+    invitation: invitationSchema.optional(),
+    benefit: benefitSchema.optional(),
     club: clubSchema.optional(),
     bank: bankSchema.optional(),
     cash: bounded(),
@@ -663,6 +673,16 @@ export const stateSchema = z
         ))
     )
       fail('Invalid buyer contract.');
+    if (
+      s.invitation &&
+      (s.invitation.expires < s.week || s.invitation.expires > s.week + 2)
+    )
+      fail('Invalid invitation deadline.');
+    if (
+      s.benefit &&
+      (s.benefit.through < s.week || s.benefit.through > s.week + 5)
+    )
+      fail('Invalid event benefit.');
     if (s.signature && s.signature.since > s.week) fail('Future house style.');
     if (
       s.cups &&
@@ -1037,6 +1057,7 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'reply'; index: number; option: number; wine?: number }
   | { type: 'promote'; id: number }
   | { type: 'mentor'; id: number; student: number }
   | { type: 'retain'; id: number; deal: 'raise' | 'bonus' | 'leave' }
@@ -1410,6 +1431,7 @@ export const plantingCost = (
       (REGIONS[regionId].signature.includes(id) ? 0.85 : 1),
   );
 export const weeklyKnowledge = (s: GameState) =>
+  (hasBenefit(s, 'scholars') ? 10 : 0) +
   (s.research.includes('ampelography') ? 8 : 6) +
   (s.research.includes('field_notebooks') ? 4 : 0) +
   (upgradeActive(s, 'researchLab') ? 10 : 0);
@@ -1604,6 +1626,7 @@ function demandOutlook(wine: Wine, s: GameState) {
         (1 + wineBenefits(wine).demand) *
         investmentDemand(wine, s) *
         styleDemand(s, wine) *
+        (hasBenefit(s, 'press') ? 1.3 : 1) *
         (1 +
           0.07 *
             specialty(s, 'Sommelier', getVariety(s, wine.variety).wineType)) *
@@ -1732,6 +1755,7 @@ export const harvestQuality = (s: GameState, p: Plot) =>
           vintageWeatherQuality(s.week, getLand(s, p.id).region) +
           harvestInvestmentEffects(s, p).quality +
           vineStage(p).quality +
+          (hasBenefit(s, 'field') ? 3 : 0) +
           specialty(
             s,
             estateIdForPlot(p.id) === 1
@@ -2176,6 +2200,53 @@ export function act(current: GameState, action: Action): GameState {
   };
 
   switch (action.type) {
+    case 'reply': {
+      const invite = s.invitation;
+      if (
+        !invite ||
+        invite.index !== action.index ||
+        invite.expires < s.week ||
+        !Number.isInteger(action.option)
+      )
+        throw new Error('That invitation has closed.');
+      const letter = letters[invite.index];
+      let result = letter.title + ' · ';
+      if (action.option === -1) result += 'Declined';
+      else {
+        const option = letter.options[action.option];
+        if (!option) throw new Error('Choose a reply.');
+        result += option.name;
+        if (option.cost) spend(s, letter.title, option.cost);
+        if (option.order) {
+          const w = getWine(action.wine ?? -1);
+          if (saleStock(w) < option.order)
+            throw new Error('Choose enough selling stock.');
+          const total = option.order * (option.price ?? 0);
+          if (total) sellDirect(s, w, option.order, total, letter.title);
+          else {
+            w.opened = (w.opened ?? 0) + option.order;
+            w.bottles -= option.order;
+            if (!saleStock(w)) {
+              w.listed = false;
+              w.shelfSpace = 0;
+            }
+          }
+          result += ' · ' + option.order + ' bottles of ' + w.label;
+        }
+        if (option.prestige)
+          s.reputation = Number((s.reputation + option.prestige).toFixed(2));
+        if (option.knowledge)
+          s.knowledge = Math.min(1e9, s.knowledge + option.knowledge);
+        if (option.effect) {
+          s.benefit = { effect: option.effect, through: s.week + 5 };
+          result += ' · ' + rewards[option.effect];
+        }
+      }
+      delete s.invitation;
+      rememberMoment(journal, s.week, result);
+      note(s, result, 'info');
+      break;
+    }
     case 'startClub': {
       if (!tiers.includes(action.tier) || s.club?.[action.tier])
         throw new Error('Choose a new club tier.');
@@ -2607,6 +2678,14 @@ export function act(current: GameState, action: Action): GameState {
           'This estate has reached the end of its calendar. Export your save to keep its history.',
         );
       s.week++;
+      if (s.invitation && s.invitation.expires < s.week) {
+        const expired =
+          letters[s.invitation.index].title + ' · Invitation expired';
+        note(s, expired);
+        delete s.invitation;
+      }
+      const invite = incoming(s);
+      if (invite) s.invitation = invite;
       for (const tier of tiers) {
         const c = s.club?.[tier];
         if (!c) continue;
@@ -2668,7 +2747,7 @@ export function act(current: GameState, action: Action): GameState {
           note(s, buyer.name + ' missed its delivery.', 'warning');
         }
       }
-      s.knowledge = Math.min(1e9, s.knowledge + weeklyKnowledge(s));
+      s.knowledge = Math.min(1e9, s.knowledge + weeklyKnowledge(current));
       const studySpeed = upgradeActive(s, 'researchLab') ? 2 : 1;
       setStudies(
         activeStudies(s).filter((project) => {
@@ -2970,6 +3049,7 @@ export function act(current: GameState, action: Action): GameState {
           transaction(s, 'Partner share of shop sales', -share, 'financing');
       }
       const bill = upkeep(s);
+      if (s.benefit && s.week > s.benefit.through) delete s.benefit;
       if (s.cash < bill) {
         s.bankruptcy = { week: s.week, bill, unpaid: bill - s.cash };
         if (s.cash > 0) transaction(s, 'Final estate upkeep payment', -s.cash);
