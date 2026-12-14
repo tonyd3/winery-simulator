@@ -1,3 +1,4 @@
+import { methodName } from './wineMethods';
 import { useId, useState } from 'react';
 import { ArrowUpRight, LayoutGrid, List } from 'lucide-react';
 import { WineBottle } from './WinePresentation';
@@ -30,7 +31,7 @@ export function WineCollection({
   const filtered = [...wines]
     .reverse()
     .filter((wine) =>
-      `${wine.label} ${vintage(wine.components)} ${wine.components.map((part) => getVariety(state, part.variety).name).join(' ')}`
+      `${wine.label} ${methodName(wine.design.method)} ${vintage(wine.components)} ${wine.components.map((part) => getVariety(state, part.variety).name).join(' ')}`
         .toLocaleLowerCase()
         .includes(query.trim().toLocaleLowerCase()),
     );
@@ -112,6 +113,7 @@ export function WineCollection({
               </div>
               <div className="collection-identity">
                 <span className="eyebrow">
+                  {wine.design.method && methodName(wine.design.method) + ' · '}
                   {vintage(wine.components)} · No. {wine.release}
                 </span>
                 <h3>{wine.label}</h3>

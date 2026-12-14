@@ -1,5 +1,6 @@
+import { methods } from './wineMethods';
 import { z } from 'zod';
-import { getVariety } from './game';
+import { getVariety } from './catalog';
 import type { GameState, Wine } from './game';
 import { readWine } from './wineSensory';
 export const styles = {
@@ -19,9 +20,22 @@ export const styles = {
     'Experimental blends',
     'At least three distinct varieties or a blend with an estate hybrid.',
   ],
+  rose: ['Rosé house', 'Rosé made with the gentle press.'],
+  sparkling: [
+    'Sparkling house',
+    'Sparkling wines finished in the pressure cellar.',
+  ],
+  dessert: ['Dessert house', 'Sweet wines concentrated in the drying loft.'],
   table: ['Everyday bottles', 'At least 65 points, priced at $25 or less.'],
 };
-const styleId = z.enum(['elegant', 'bold', 'crisp', 'experiment', 'table']);
+const styleId = z.enum([
+  'elegant',
+  'bold',
+  'crisp',
+  'experiment',
+  'table',
+  ...methods,
+]);
 export type Style = z.infer<typeof styleId>;
 export const signatureSchema = z
   .object({
@@ -39,11 +53,14 @@ export function fitsStyle(s: GameState, w: Wine, style: Style) {
       (grapes.size >= 2 && s.hybrids.some((h) => grapes.has(h.id)))
     );
   }
+  if (style === 'rose' || style === 'sparkling' || style === 'dessert')
+    return w.components.every((p) => p.method === style);
   if (
     !w.components.every(
       (p) =>
+        !p.method &&
         getVariety(s, p.variety).wineType ===
-        (style === 'crisp' ? 'White' : 'Red'),
+          (style === 'crisp' ? 'White' : 'Red'),
     )
   )
     return false;

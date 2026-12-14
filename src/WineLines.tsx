@@ -308,7 +308,7 @@ export function WineLines({
                     <WineBottle
                       name={line.name}
                       estate={latest?.estate ?? state.name}
-                      design={line.design}
+                      design={latest?.design ?? line.design}
                       founded={line.founded}
                       year={
                         latest

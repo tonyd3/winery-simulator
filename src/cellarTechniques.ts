@@ -1,3 +1,4 @@
+import { routes, type Method } from './wineMethods';
 import { z } from 'zod';
 
 export const CELLAR_TECHNIQUE_IDS = [
@@ -41,14 +42,19 @@ export const CELLAR_TECHNIQUES = {
 
 export const vinificationWeeks = (
   techniques: readonly CellarTechnique[] = [],
+  method?: Method,
 ) =>
-  2 + techniques.reduce((weeks, id) => weeks + CELLAR_TECHNIQUES[id].weeks, 0);
+  2 +
+  (method ? routes[method].weeks : 0) +
+  techniques.reduce((weeks, id) => weeks + CELLAR_TECHNIQUES[id].weeks, 0);
 
 export function vinificationStage(batch: {
   remaining: number;
   techniques?: CellarTechnique[];
+  method?: Method;
 }) {
-  let elapsed = vinificationWeeks(batch.techniques) - batch.remaining;
+  let elapsed =
+    vinificationWeeks(batch.techniques, batch.method) - batch.remaining;
   if (elapsed < 2) return 'Fermenting';
   elapsed -= 2;
   for (const id of CELLAR_TECHNIQUE_IDS) {
@@ -56,6 +62,11 @@ export function vinificationStage(batch: {
     if (elapsed < CELLAR_TECHNIQUES[id].weeks)
       return CELLAR_TECHNIQUES[id].name;
     elapsed -= CELLAR_TECHNIQUES[id].weeks;
+  }
+  if (batch.method && batch.remaining > 0) {
+    if (batch.method === 'sparkling' && batch.remaining <= 2)
+      return 'Resting on lees';
+    return routes[batch.method].stage;
   }
   return 'Ready for reserves';
 }

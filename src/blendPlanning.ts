@@ -66,6 +66,8 @@ export function planBlend(
       portion(lot.components, ml).filter((p) => p.ml > 0),
     ),
   );
+  if (new Set(components.map((p) => p.method)).size > 1)
+    throw new Error('Blend wines made with the same production method.');
   if (volume(components) > BLEND_VOLUME_LIMIT || components.length > 500)
     throw new Error('This blend exceeds the cellar’s recipe capacity.');
   return { selected, components };

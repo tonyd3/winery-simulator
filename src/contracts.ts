@@ -86,6 +86,7 @@ export function offer(s: GameState, id: number) {
 }
 export function suitsBuyer(s: GameState, w: Wine, id: number) {
   const parts = w.components;
+  if ((id === 1 || id === 2) && parts.some((p) => p.method)) return false;
   if (offer(s, id).loyalty >= 3) {
     switch (id) {
       case 0:

@@ -1,3 +1,4 @@
+import { routes, methodName } from './wineMethods';
 import { parcelLabel } from './parcelProvenance';
 import { useEffect, useId, useState } from 'react';
 import { ArrowRight, Check, RotateCw, Sparkles } from 'lucide-react';
@@ -71,6 +72,7 @@ export function Composition({
   const sorted = [...rows].sort(([, a], [, b]) => b.ml - a.ml);
   return (
     <div className="composition">
+      {parts[0]?.method && <strong>{methodName(parts[0].method)}</strong>}
       <div className="composition-bar" aria-hidden="true">
         {sorted.map(([key, p], i) => (
           <span
@@ -174,7 +176,16 @@ export function WineBottle({
           </clipPath>
         </defs>
         <ellipse cx="70" cy="227" rx="40" ry="7" fill="#56473a12" />
-        <path d={path} fill={white ? '#8d9464' : '#405b4c'} />
+        <path
+          d={path}
+          fill={
+            design.method
+              ? routes[design.method].glass
+              : white
+                ? '#8d9464'
+                : '#405b4c'
+          }
+        />
         <path
           d="M64 48V74Q61 86 51 104V209"
           stroke="#ffffff13"
@@ -190,6 +201,39 @@ export function WineBottle({
             design.houseMark?.monogram || estate.charAt(0).toUpperCase()
           }
         />
+        {design.method === 'sparkling' ? (
+          <g>
+            <path
+              d="M57 8Q70 3 83 8V29L81 34V66L87 80L70 94L53 80L59 66V34L57 29Z"
+              fill="#dfbd72"
+            />
+            <path
+              d="M58 18H82M58 26H82M60 63H80M55 78L70 90L85 78"
+              fill="none"
+              stroke="#986237"
+              strokeWidth="2"
+            />
+            <path d="M63 11V60" stroke="#f9de92" strokeWidth="3" />
+            <circle
+              cx="70"
+              cy="76"
+              r="8"
+              fill={accent}
+              stroke="#f9e2a1"
+              strokeWidth="2"
+            />
+          </g>
+        ) : (
+          design.method && (
+            <g>
+              <path
+                d="M59 50H81V62L70 70L59 62Z"
+                fill={design.method === 'rose' ? '#f5c5b6' : '#f0d08c'}
+              />
+              <path d="M64 59L70 54L76 59L70 64Z" fill={accent} />
+            </g>
+          )
+        )}
         <g clipPath={`url(#${clipId})`}>
           <g
             transform={

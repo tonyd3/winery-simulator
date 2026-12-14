@@ -1,3 +1,11 @@
+import {
+  routes,
+  methodSchema,
+  methodName,
+  methodIssue,
+  finalMl,
+  type Method,
+} from './wineMethods';
 import { decorSchema, original, renovation, type Decor } from './grounds';
 import {
   letters,
@@ -254,6 +262,7 @@ export const money = (n: number) =>
   }).format(n);
 import {
   VARIETIES,
+  getVariety,
   LEGACY_VARIETY_IDS,
   REGIONS,
   REGION_IDS,
@@ -426,7 +435,8 @@ const batchSchema = z
     quality: bounded(100),
     directCostCents: centsSchema.optional(),
     stage: z.enum(['fermenting', 'ready', 'aging']),
-    remaining: integer(8),
+    method: methodSchema.optional(),
+    remaining: integer(12),
     techniques: cellarTechniquesSchema.optional(),
     age: integer(MATURATION_LIMIT),
     oak: z.boolean(),
@@ -572,6 +582,11 @@ export const stateSchema = z
     vintageJournal: vintageJournalSchema.nullable().default(null),
     invitation: invitationSchema.optional(),
     benefit: benefitSchema.optional(),
+    equipment: z
+      .array(methodSchema)
+      .max(3)
+      .refine((arr) => new Set(arr).size === arr.length)
+      .optional(),
     club: clubSchema.optional(),
     bank: bankSchema.optional(),
     cash: bounded(),
@@ -894,6 +909,18 @@ export const stateSchema = z
         occupied.add(id);
         capacity += tank?.capacity ?? 0;
       }
+      if (
+        batch.method &&
+        (batch.agingProfile !== 'varietal-v1' ||
+          !batch.techniques ||
+          methodIssue(
+            batch.method,
+            getVariety(s, batch.variety).wineType,
+            batch.harvest?.ripeness,
+            batch.techniques.includes('skin_contact'),
+          ))
+      )
+        fail('Invalid wine method.');
       if (batch.liters > capacity) fail('Wine exceeds its tank capacity.');
       if (batch.agingProfile === 'varietal-v1') {
         if (
@@ -933,6 +960,7 @@ export const stateSchema = z
     const releases = new Set<string>();
     for (const lot of [...s.reserves, ...s.wines, ...s.blendTrials]) {
       if (
+        new Set(lot.components.map((p) => p.method)).size > 1 ||
         volume(lot.components) > 100000000 ||
         lot.components.some(
           (p) => !known.has(p.variety) || p.year > calendar(s.week).year,
@@ -946,6 +974,8 @@ export const stateSchema = z
     )
       fail('Invalid cellar dates.');
     for (const w of s.wines) {
+      if (w.design.method !== w.components[0]?.method)
+        fail('Bottle method does not match its contents.');
       if (privateStock(w) > w.bottles)
         fail('Private collection exceeds remaining bottles.');
       const release = `${w.lineId}:${w.release}`;
@@ -999,7 +1029,8 @@ export const stateSchema = z
       s.batches.some((b) =>
         b.stage === 'fermenting'
           ? b.remaining < 1 ||
-            b.remaining > (b.techniques ? vinificationWeeks(b.techniques) : 3)
+            b.remaining >
+              (b.techniques ? vinificationWeeks(b.techniques, b.method) : 3)
           : b.remaining !== 0,
       )
     )
@@ -1059,6 +1090,7 @@ function compactWineHistory(s: GameState) {
 }
 
 export type Action =
+  | { type: 'buyMethod'; method: Method }
   | { type: 'renovate'; estate: number; decor: Decor }
   | { type: 'reply'; index: number; option: number; wine?: number }
   | { type: 'promote'; id: number }
@@ -1122,6 +1154,7 @@ export type Action =
   | { type: 'plant'; id: number; variety: Variety }
   | {
       type: 'ferment';
+      method?: Method;
       liters?: number;
       id: number;
       oak: boolean;
@@ -1262,13 +1295,7 @@ export function newGame(
     marketSeed: MARKET_SEED,
   };
 }
-export function getVariety(s: GameState, id: Variety): Grape {
-  const grape = Object.hasOwn(VARIETIES, id)
-    ? VARIETIES[id]
-    : s.hybrids.find((h) => h.id === id);
-  if (!grape) throw new Error('Unknown grape variety.');
-  return grape;
-}
+export { getVariety };
 export function getEstate(
   s: Pick<GameState, 'estates' | 'activeEstate'>,
   id = s.activeEstate,
@@ -1503,11 +1530,12 @@ export const cellarExpansionCost = (s: Pick<GameState, 'cellar'>) =>
   3200 + s.cellar.expansions * 1600;
 export const grapeLiters = (kg: number) => Math.floor((kg * 7) / 10);
 export function fermentationPlan(
-  s: Pick<GameState, 'cellar' | 'batches'>,
+  s: Pick<GameState, 'cellar' | 'batches' | 'equipment'>,
   kg: number,
   oak = false,
   techniques: readonly CellarTechnique[] = [],
   limit = grapeLiters(kg),
+  method?: Method,
 ) {
   const used = new Set(s.batches.flatMap((b) => b.tankIds));
   // Fill larger legacy tanks first to avoid unnecessary processing charges.
@@ -1538,11 +1566,12 @@ export function fermentationPlan(
     cost:
       fills.length *
       ((oak ? 320 : 140) +
+        (method && !s.equipment?.includes(method) ? routes[method].rent : 0) +
         techniques.reduce(
           (cost, id) => cost + CELLAR_TECHNIQUES[id].perTank,
           0,
         )),
-    weeks: vinificationWeeks(techniques),
+    weeks: vinificationWeeks(techniques, method),
   };
 }
 export const upkeep = (s: GameState) =>
@@ -1558,18 +1587,20 @@ export const upkeep = (s: GameState) =>
   s.estates.reduce((n, e) => n + (e.districts - 1) * 35, 0);
 export const fairPrice = (
   wine: Pick<Wine, 'quality'> &
-    Partial<Pick<Wine, 'marketingWeeks' | 'judging'>>,
+    Partial<Pick<Wine, 'marketingWeeks' | 'judging' | 'components'>>,
   prestige: number,
   retail = true,
 ) => {
   // Wine quality keeps its 100-point scale; estate Prestige has diminishing influence.
+  const method = wine.components?.[0]?.method;
   const influence = prestigeInfluence(prestige);
   const premium =
     6 * Math.max(0, wine.quality - 90) ** 2 * (0.6 + influence * 0.008);
   return Math.min(
     BOTTLE_PRICE.max,
     Math.round(7 + wine.quality * 0.24 + influence * 0.055 + premium) +
-      wineBenefits(wine, retail).price,
+      wineBenefits(wine, retail).price +
+      (method ? routes[method].premium : 0),
   );
 };
 export const retailPrice = (
@@ -2054,7 +2085,7 @@ export function act(current: GameState, action: Action): GameState {
         : 'steel';
     s.reserves.push({
       id: s.nextId++,
-      name: `${b.splitLot ? '#' + b.id + ' ' + (b.oak ? 'Oak' : 'Steel') + ' · ' : ''}${getVariety(s, b.variety).name} ${vessel === 'steel' ? 'Estate' : 'Réserve'}`.slice(
+      name: `${b.method ? methodName(b.method) + ' ' : ''}${b.splitLot ? '#' + b.id + ' ' + (b.oak ? 'Oak' : 'Steel') + ' · ' : ''}${getVariety(s, b.variety).name} ${vessel === 'steel' ? 'Estate' : 'Réserve'}`.slice(
         0,
         40,
       ),
@@ -2064,7 +2095,8 @@ export function act(current: GameState, action: Action): GameState {
         {
           variety: b.variety,
           year: b.year,
-          ml: b.liters * 1000,
+          ml: finalMl(b.liters, b.method),
+          ...(b.method ? { method: b.method } : {}),
           ...(b.splitLot ? { splitLot: b.splitLot } : {}),
           quality: quality(b),
           ...(b.harvest ? { harvest: { ...b.harvest } } : {}),
@@ -2917,14 +2949,14 @@ export function act(current: GameState, action: Action): GameState {
             b.stage = needsPlan ? 'ready' : 'aging';
             note(
               s,
-              `${getVariety(s, b.variety).name} finished ${b.techniques?.length ? 'its cellar plan' : 'fermenting'}. ${needsPlan ? 'Choose a maturation plan or move it to reserves.' : 'Maturation has begun automatically; store it whenever you are ready.'}`,
+              `${getVariety(s, b.variety).name}${b.method ? ' ' + methodName(b.method) : ''} finished ${b.method || b.techniques?.length ? 'its cellar plan' : 'fermenting'}. ${needsPlan ? 'Choose a maturation plan or move it to reserves.' : 'Maturation has begun automatically; store it whenever you are ready.'}`,
               'good',
               true,
             );
           } else if (vinificationStage(b) !== previousStage) {
             note(
               s,
-              `${getVariety(s, b.variety).name}: ${vinificationStage(b)} has begun. ${b.remaining} weeks until ready for reserves.`,
+              `${getVariety(s, b.variety).name}${b.method ? ' ' + methodName(b.method) : ''}: ${vinificationStage(b)} has begun. ${b.remaining} weeks until ready for reserves.`,
             );
           }
         } else if (b.stage === 'aging' || b.agingProfile !== 'varietal-v1') {
@@ -3500,6 +3532,23 @@ export function act(current: GameState, action: Action): GameState {
       );
       break;
     }
+    case 'buyMethod': {
+      const method = methodSchema.parse(action.method),
+        gear = routes[method];
+      if (s.equipment?.includes(method))
+        throw new Error('This equipment is already installed.');
+      debit(s, gear.equipment, gear.buy, true);
+      (s.equipment ??= []).push(method);
+      note(
+        s,
+        gear.equipment +
+          ' installed. Future ' +
+          gear.name +
+          ' batches skip the rental fee.',
+        'good',
+      );
+      break;
+    }
     case 'ferment': {
       const g = getGrapes(action.id);
       const requested = cellarTechniquesSchema.safeParse(
@@ -3517,12 +3566,21 @@ export function act(current: GameState, action: Action): GameState {
           );
       if (grapeLiters(g.kg) < 1)
         throw new Error('There are not enough grapes to ferment.');
+      const method = methodSchema.optional().parse(action.method);
+      const issue = methodIssue(
+        method,
+        getVariety(s, g.variety).wineType,
+        g.harvest?.ripeness,
+        techniques.includes('skin_contact'),
+      );
+      if (issue) throw new Error(issue);
       const plan = fermentationPlan(
         s,
         g.kg,
         action.oak,
         techniques,
         action.liters,
+        method,
       );
       if (
         action.liters !== undefined &&
@@ -3547,6 +3605,7 @@ export function act(current: GameState, action: Action): GameState {
         id: s.nextId++,
         variety: g.variety,
         liters: plan.liters,
+        ...(method ? { method } : {}),
         ...(g.split ? { splitLot: g.id } : {}),
         tankIds: plan.fills.map((f) => f.tankId),
         quality: Math.min(
@@ -3801,6 +3860,7 @@ export function act(current: GameState, action: Action): GameState {
         const design = labelDesignSchema.safeParse(action.line.design);
         if (!design.success)
           throw new Error('Choose a bottle and label design.');
+        delete design.data.method;
         line = {
           id: s.nextId++,
           name,
@@ -3855,6 +3915,7 @@ export function act(current: GameState, action: Action): GameState {
         tasting: tastingProfile(components, s),
         design: {
           ...line.design,
+          ...(components[0].method ? { method: components[0].method } : {}),
           ...(s.houseIdentity
             ? {
                 houseMark: {

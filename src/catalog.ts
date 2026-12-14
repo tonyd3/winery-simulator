@@ -14,6 +14,16 @@ export type Grape = {
   yieldFactor: number;
   collection: 'classic' | 'heritage' | 'discovery';
 };
+export function getVariety(
+  s: { hybrids: readonly (Grape & { id: string })[] },
+  id: Variety,
+): Grape {
+  const grape = Object.hasOwn(VARIETIES, id)
+    ? VARIETIES[id]
+    : s.hybrids.find((h) => h.id === id);
+  if (!grape) throw new Error('Unknown grape variety.');
+  return grape;
+}
 function grape(
   name: string,
   wineType: Grape['wineType'],

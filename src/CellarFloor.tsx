@@ -1,3 +1,4 @@
+import { methodName, routes } from './wineMethods';
 import { useState } from 'react';
 import { getVariety, quality } from './game';
 import type { Batch, GameState } from './game';
@@ -8,6 +9,10 @@ import { HouseCrest } from './HouseCrest';
 export type TankGroup = { batch?: Batch; ids: number[] };
 export const tankGroupKey = (group: TankGroup) =>
   group.batch ? `batch-${group.batch.id}` : `tank-${group.ids[0]}`;
+const batchName = (state: GameState, b: Batch) =>
+  [getVariety(state, b.variety).name, methodName(b.method)]
+    .filter(Boolean)
+    .join(' · ');
 export function groupStage(batch?: Batch) {
   return !batch
     ? 'Available'
@@ -181,7 +186,7 @@ export function CellarFloor({
                   className="floor-vessel"
                   key={tankGroupKey(group)}
                   onClick={() => onSelect(tankGroupKey(group))}
-                  aria-label={`Inspect ${batch ? getVariety(state, batch.variety).name : 'empty tank'}, tanks ${group.ids.join(', ')}, ${groupStage(batch)}${score === null ? '' : `, estimated quality ${score} out of 100`}`}
+                  aria-label={`Inspect ${batch ? batchName(state, batch) : 'empty tank'}, tanks ${group.ids.join(', ')}, ${groupStage(batch)}${score === null ? '' : `, estimated quality ${score} out of 100`}`}
                 >
                   <span className="vessel-drawing">
                     {group.ids.slice(0, 3).map((id, index) => {
@@ -212,7 +217,9 @@ export function CellarFloor({
                           capacity={tank.capacity}
                           color={
                             batch
-                              ? getVariety(state, batch.variety).color
+                              ? batch.method
+                                ? routes[batch.method].glass
+                                : getVariety(state, batch.variety).color
                               : '#784759'
                           }
                         />
@@ -221,9 +228,7 @@ export function CellarFloor({
                   </span>
                   <span className="vessel-caption">
                     <b>
-                      {batch
-                        ? getVariety(state, batch.variety).name
-                        : `Tank ${group.ids[0]}`}
+                      {batch ? batchName(state, batch) : `Tank ${group.ids[0]}`}
                     </b>
                     <span>
                       {groupStage(batch)} ·{' '}
@@ -283,9 +288,7 @@ export function CellarFloor({
                 <tr key={tankGroupKey(group)}>
                   <th scope="row">{group.ids.join(' + ')}</th>
                   <td>
-                    {group.batch
-                      ? getVariety(state, group.batch.variety).name
-                      : 'Empty'}
+                    {group.batch ? batchName(state, group.batch) : 'Empty'}
                   </td>
                   <td>
                     {group.batch?.liters ?? 0} /{' '}

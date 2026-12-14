@@ -61,8 +61,20 @@ export function marketConditions(wine: Wine, s: GameState) {
     popularity += share * (0.7 + 0.6 * trend(seed, part.variety, week, 12));
   }
   const traffic = 0.75 + 0.5 * trend(seed, 'shop-traffic', week, 18);
+  const method = wine.components[0]?.method;
+  const summer = Math.cos((2 * Math.PI * (week - 5)) / 12);
   const season =
-    1 + 0.18 * (2 * whiteShare - 1) * Math.cos((2 * Math.PI * (week - 5)) / 12);
+    method === 'rose'
+      ? 1 + 0.42 * summer
+      : method === 'sparkling'
+        ? week % 12 === 0
+          ? 1.8
+          : week % 12 >= 10
+            ? 1.32
+            : 0.88
+        : method === 'dessert'
+          ? 0.86 - 0.42 * summer
+          : 1 + 0.18 * (2 * whiteShare - 1) * summer;
   const eventPeriod = Math.floor((week - 1) / 3);
   const eventRoll = noise(seed, 'market-event', eventPeriod);
   const event =

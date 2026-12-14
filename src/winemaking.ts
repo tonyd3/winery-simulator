@@ -1,3 +1,4 @@
+import { methodSchema } from './wineMethods';
 import { seasonSchema } from './vintageClimate';
 import { parcelProvenanceSchema, parcelKey } from './parcelProvenance';
 import { centsSchema, archivedAccountsSchema } from './finance';
@@ -13,6 +14,7 @@ export const CELLAR_TASTING = { cost: 60, variation: 3 };
 const count = (max = 1e9) => z.number().int().min(0).max(max);
 export const labelDesignSchema = z
   .object({
+    method: methodSchema.optional(),
     style: z.enum([
       'heritage',
       'estate',
@@ -94,6 +96,7 @@ export const componentSchema = z
     year: count(10000),
     ml: count(100000000).min(1),
     quality: z.number().finite().min(0).max(100),
+    method: methodSchema.optional(),
     techniques: cellarTechniquesSchema.optional(),
     harvest: harvestCharacterSchema.optional(),
     parcel: parcelProvenanceSchema.optional(),
@@ -286,7 +289,7 @@ export function combine(parts: WineComponent[]): WineComponent[] {
     const maturationKey = aging
       ? `${aging.vessel}:${aging.weeks}:${'version' in aging ? `${aging.version}:${aging.oakDominant}` : 'legacy'}`
       : 'unrecorded';
-    const key = `${part.splitLot ?? ''}:${wineSourceKey(part)}:${part.quality}:${maturationKey}:${part.fermentation ?? 'unrecorded'}:${part.techniques ? techniqueKey(part.techniques) : 'unrecorded'}:${harvest ? `${harvest.ripeness}:${harvest.health}:${harvest.sunExposure}:${harvest.season ?? ''}:${harvest.oldVines ?? ''}` : 'unrecorded'}`;
+    const key = `${part.method ?? ''}:${part.splitLot ?? ''}:${wineSourceKey(part)}:${part.quality}:${maturationKey}:${part.fermentation ?? 'unrecorded'}:${part.techniques ? techniqueKey(part.techniques) : 'unrecorded'}:${harvest ? `${harvest.ripeness}:${harvest.health}:${harvest.sunExposure}:${harvest.season ?? ''}:${harvest.oldVines ?? ''}` : 'unrecorded'}`;
     const existing = grouped.get(key);
     if (existing) {
       existing.ml += part.ml;

@@ -1,3 +1,4 @@
+import { methodName, finalMl } from './wineMethods';
 import { Club } from './WineClub';
 import { Bank } from './Bank';
 import { CollectionTable } from './CollectionTable';
@@ -761,7 +762,16 @@ function Fermentation({
                     </div>
                     {b ? (
                       <>
-                        <h3>{getVariety(state, b.variety).name}</h3>
+                        <h3>
+                          {getVariety(state, b.variety).name}{' '}
+                          {methodName(b.method)}
+                        </h3>
+                        {b.method === 'dessert' && (
+                          <p>
+                            {finalMl(b.liters, b.method) / 1000} L after
+                            concentration
+                          </p>
+                        )}
                         <small className="parcel-source">
                           {state.estates.length > 1 &&
                             `${getEstate(state, b.estateId ?? 1).name} · `}
@@ -804,7 +814,10 @@ function Fermentation({
                                   0,
                                   (1 -
                                     b.remaining /
-                                      vinificationWeeks(b.techniques)) *
+                                      vinificationWeeks(
+                                        b.techniques,
+                                        b.method,
+                                      )) *
                                     100,
                                 )
                               : b.stage === 'aging'

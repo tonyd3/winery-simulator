@@ -66,6 +66,7 @@ function BottlingForm({
   const line = state.lines.find((l) => String(l.id) === lineId);
   const activeDesign = {
     ...(line?.design ?? design),
+    method: reserve.components[0].method,
     ...(state.houseIdentity
       ? {
           houseMark: {
@@ -198,7 +199,11 @@ function BottlingForm({
                 required
               />
               <BottleDesigner
-                design={{ ...design, houseMark: activeDesign.houseMark }}
+                design={{
+                  ...design,
+                  method: activeDesign.method,
+                  houseMark: activeDesign.houseMark,
+                }}
                 onChange={setDesign}
                 name={name}
                 estate={state.name}

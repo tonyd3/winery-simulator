@@ -1,3 +1,10 @@
+import {
+  routes,
+  methods,
+  methodIssue,
+  finalMl,
+  type Method,
+} from './wineMethods';
 import { specialty } from './staff';
 import { parcelLabel } from './parcelProvenance';
 import { useState } from 'react';
@@ -38,6 +45,9 @@ export function GrapeArrival({
     state.research.includes(id),
   );
   const { oak } = choices;
+  const [method, setMethod] = useState<Method>();
+  const gear = method && routes[method];
+  const owned = method && state.equipment?.includes(method);
   const techniques = choices.techniques.filter((id) => available.includes(id));
   const selectedCount = techniques.length + Number(oak);
   function choose(next: CellarChoices) {
@@ -59,6 +69,13 @@ export function GrapeArrival({
     oak,
     techniques,
     invalid ? undefined : requested,
+    method,
+  );
+  const issue = methodIssue(
+    method,
+    getVariety(state, g.variety).wineType,
+    g.harvest?.ripeness,
+    techniques.includes('skin_contact'),
   );
   const name = getVariety(state, g.variety).name;
   const bonus = specialty(
@@ -98,11 +115,14 @@ export function GrapeArrival({
         <div className="fermentation-order">
           <button
             className="button primary"
-            disabled={invalid || plan.liters === 0 || state.cash < plan.cost}
+            disabled={
+              invalid || !!issue || plan.liters === 0 || state.cash < plan.cost
+            }
             onClick={() => {
               if (
                 dispatch({
                   type: 'ferment',
+                  method,
                   id: g.id,
                   oak,
                   techniques,
@@ -135,6 +155,64 @@ export function GrapeArrival({
             <small>Need {money(plan.cost - state.cash)} more</small>
           )}
         </div>
+      </div>
+      <div className="method-row">
+        <label>
+          Wine style
+          <select
+            value={method ?? ''}
+            onChange={(e) =>
+              setMethod((e.target.value || undefined) as Method | undefined)
+            }
+          >
+            <option value="">
+              Still · {getVariety(state, g.variety).wineType}
+            </option>
+            {methods.map((m) => (
+              <option key={m} value={m}>
+                {routes[m].name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {gear && method ? (
+          <div>
+            <strong>
+              {gear.equipment} ·{' '}
+              {owned
+                ? 'Installed'
+                : money(gear.rent) + ' rental per tank included'}
+            </strong>
+            <p>
+              {gear.detail}{' '}
+              {plan.liters > 0 &&
+                !issue &&
+                'Yields ' +
+                  (finalMl(plan.liters, method) / 1000).toLocaleString() +
+                  ' L in reserves.'}
+            </p>
+            {issue ? (
+              <p role="status" className="warning-text">
+                {issue}
+              </p>
+            ) : (
+              !owned && (
+                <button
+                  className="text-button"
+                  disabled={state.cash < gear.buy}
+                  onClick={() => dispatch({ type: 'buyMethod', method })}
+                >
+                  Buy {gear.equipment.toLowerCase()} instead · {money(gear.buy)}
+                </button>
+              )
+            )}
+          </div>
+        ) : (
+          <p>
+            Choose a style for this batch. Specialty equipment is available to
+            rent or buy.
+          </p>
+        )}
       </div>
       {total > 1 && (
         <details className="cellar-recipe ledger-detail">
@@ -298,6 +376,7 @@ export function GrapeArrival({
             .map((id) => ` → ${CELLAR_TECHNIQUES[id].name}`)
             .join('')}
           {' · '}
+          {gear && gear.name + ' +' + gear.weeks + ' weeks · '}
           {plan.weeks} weeks total
           {plan.liters > 0
             ? ` · ${money(plan.cost)} for ${plan.liters} L, including ${oak ? 'oak' : 'steel'}`

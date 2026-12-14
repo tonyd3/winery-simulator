@@ -1,3 +1,4 @@
+import { routes } from './wineMethods';
 import {
   REGIONAL_CHARACTER,
   emptyCharacter,
@@ -19,7 +20,7 @@ import type { MaturationVessel } from './maturation';
 export const tastingNotesSchema = z
   .object({
     aromas: z.array(z.string().min(1).max(40)).min(1).max(5),
-    palate: z.string().min(1).max(240),
+    palate: z.string().min(1).max(300),
     origins: z.array(z.string().min(1).max(140)).min(1).max(8),
     aging: z.array(z.string().min(1).max(140)).min(1).max(4),
     fermentation: z.array(z.string().min(1).max(140)).min(1).max(3).optional(),
@@ -160,6 +161,16 @@ export function readWine(parts: WineComponent[], state: Context) {
     const region = estate.region;
     const character = vintageCharacter(resolve(part.variety), part, region);
     addCharacter(result, character, share);
+    if (part.method) {
+      const tag = routes[part.method].aroma;
+      result.aromas[tag] = (result.aromas[tag] ?? 0) + 1.3 * share;
+      if (part.method === 'rose') {
+        result.tannin -= character.tannin * 0.78 * share;
+        result.body -= 0.8 * share;
+      }
+      if (part.method === 'dessert') result.body += 0.85 * share;
+      if (part.method === 'sparkling') result.acidity += 0.6 * share;
+    }
     fruitExpression +=
       (character.expression + (REGIONS[region].heat - 3) * 0.15) * share;
     sourceQuality += part.quality * share;
@@ -294,7 +305,9 @@ export function readWine(parts: WineComponent[], state: Context) {
     );
   const notes: TastingProfile = {
     aromas: aromas.slice(0, 5),
-    palate,
+    palate: parts[0].method
+      ? routes[parts[0].method].palate + ' ' + palate
+      : palate,
     origins,
     aging,
     vintage,
